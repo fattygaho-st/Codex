@@ -1457,7 +1457,7 @@
 
     <script src="./xingyuzhou-awaken-galaxy-transition-aurora.js" defer></script>
     <script src="./xingyuzhou-awaken-galaxy-transition-planet-colors.js" defer></script>
-    <script src="./xingyuzhou-awaken-burst-runtime-opt.js?v=20260413-2125"></script>
+    <script src="./xingyuzhou-awaken-burst-runtime-opt.js?v=20260414-0010"></script>
     <script src="./xingyuzhou-awaken-sticker-data.js"></script>
     <script type="importmap">
       {
@@ -6052,6 +6052,19 @@
             color,
             start: performance.now()
           };
+          const transitionDelay = Math.max(
+            420,
+            Math.round(planetBurstDebugConfig.durationMs * planetBurstDebugConfig.transitionAt)
+          );
+          activeBurst.transitionFallbackTimer = window.setTimeout(() => {
+            if (
+              activeBurst?.planet === planet &&
+              !activeTransition &&
+              !stageEl?.classList.contains("sliding")
+            ) {
+              startPageTransition(planet);
+            }
+          }, transitionDelay);
           updateBurstDebugProbe({ state: "burst-created" });
         } catch (error) {
           setBurstDebugError("createAwakenBurst", error);
@@ -6294,6 +6307,9 @@
         }
 
         if (activeBurst && (!returningPlanet || activeBurst.planet === returningPlanet)) {
+          if (activeBurst.transitionFallbackTimer) {
+            window.clearTimeout(activeBurst.transitionFallbackTimer);
+          }
           if (activeBurst.group?.parent) {
             activeBurst.group.parent.remove(activeBurst.group);
           }
@@ -6673,9 +6689,9 @@
             const burstGray = planet.userData.grayscaleColor.clone().lerp(new THREE.Color(0xffffff), 0.08);
             planet.material.map = null;
             planet.material.color.copy(burstGray);
-            planet.material.emissive.copy(new THREE.Color(0xffffff)).multiplyScalar(0.02);
-            planet.material.emissiveIntensity = planet.userData.baseEmissiveIntensity + 0.06;
-            planet.material.roughness = 0.92;
+            planet.material.emissive.copy(new THREE.Color(0xffffff)).multiplyScalar(0.08 + eased * 0.06);
+            planet.material.emissiveIntensity = planet.userData.baseEmissiveIntensity + 0.18 + eased * 0.1;
+            planet.material.roughness = 0.86;
             planet.material.metalness = 0.01;
           } else {
             if (planet.userData.awakenTexture && planet.material.map !== planet.userData.awakenTexture) {
@@ -6774,8 +6790,14 @@
             }
 
             if (progress >= 1) {
+              if (!activeTransition) {
+                startPageTransition(activeBurst.planet);
+              }
               const settledPlanet = activeBurst.planet;
               if (settledPlanet) {
+                if (activeBurst.transitionFallbackTimer) {
+                  window.clearTimeout(activeBurst.transitionFallbackTimer);
+                }
                 if (settledPlanet.userData.orbits) {
                   settledPlanet.userData.orbits.forEach((orbit) => {
                     orbit.visible = false;

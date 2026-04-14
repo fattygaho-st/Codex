@@ -1073,17 +1073,17 @@
       outroFade;
     burst.innerCorePulse.scale.set(innerPulseScale, innerPulseScale, 1);
 
-    burst.coreGlow.material.opacity = (0.08 + introPulse * 0.26 + climaxPulse * 0.14 + burstProgress * 0.06) * outroFade;
-    const coreGlowScale = Math.max(planetSize * 1.32, 20) * (1 + introPulse * 0.24 + climaxPulse * 0.12 + burstProgress * 0.02);
+    burst.coreGlow.material.opacity = (0.12 + introPulse * 0.34 + climaxPulse * 0.18 + burstProgress * 0.08) * outroFade;
+    const coreGlowScale = Math.max(planetSize * 1.42, 22) * (1 + introPulse * 0.28 + climaxPulse * 0.16 + burstProgress * 0.05);
     burst.coreGlow.scale.set(coreGlowScale, coreGlowScale, 1);
 
-    const flashScale = Math.max(planetSize * 1.18, 16) * (1 + introPulse * 0.72 + burstProgress * 0.08);
+    const flashScale = Math.max(planetSize * 1.24, 18) * (1 + introPulse * 0.82 + burstProgress * 0.12);
     const burstFlash = smoothstep(chargeCut * 0.94, chargeCut + 0.12, progress);
-    burst.flashSprite.material.opacity = (0.025 + burstFlash * 0.34 + climaxPulse * 0.16 + burstProgress * 0.03) * outroFade;
+    burst.flashSprite.material.opacity = (0.05 + burstFlash * 0.44 + climaxPulse * 0.22 + burstProgress * 0.06) * outroFade;
     burst.flashSprite.scale.set(flashScale, flashScale, 1);
 
-    const ambientGlowScale = Math.max(planetSize * 3.3, 58) * (1 + introPulse * 0.08 + burstProgress * 0.02 + Math.sin(progress * Math.PI * 1.4) * 0.01);
-    burst.ambientGlow.material.opacity = (0.0008 + introPulse * 0.003 + climaxPulse * 0.002 + burstProgress * 0.0015) * outroFade;
+    const ambientGlowScale = Math.max(planetSize * 3.5, 62) * (1 + introPulse * 0.12 + burstProgress * 0.05 + Math.sin(progress * Math.PI * 1.4) * 0.014);
+    burst.ambientGlow.material.opacity = (0.003 + introPulse * 0.008 + climaxPulse * 0.005 + burstProgress * 0.004) * outroFade;
     burst.ambientGlow.scale.set(ambientGlowScale, ambientGlowScale, 1);
 
     burst.group.rotation.x = burst.tiltX + Math.sin(progress * Math.PI * 1.1) * 0.03;
@@ -1094,19 +1094,19 @@
       const chargeShake = smoothstep(0.02, chargeCut * 0.96, progress);
       const shakeFade = 1 - smoothstep(chargeCut + 0.3, chargeCut + 0.64, progress);
       const burstShock = smoothstep(chargeCut * 0.96, chargeCut + 0.04, progress) * (1 - smoothstep(chargeCut + 0.04, chargeCut + 0.24, progress));
-      const shakeStrength = planetSize * ((0.024 + chargeShake * 0.058) * shakeFade + burstShock * 0.11);
+      const shakeStrength = planetSize * ((0.042 + chargeShake * 0.088) * shakeFade + burstShock * 0.18);
       burst.planet.position.set(
         burst.basePlanetPosition.x + Math.sin(progress * Math.PI * 30) * shakeStrength,
-        burst.basePlanetPosition.y + Math.sin(progress * Math.PI * 42 + 0.8) * shakeStrength * 0.8,
-        burst.basePlanetPosition.z + Math.sin(progress * Math.PI * 24 + 1.4) * shakeStrength * 0.5
+        burst.basePlanetPosition.y + Math.sin(progress * Math.PI * 42 + 0.8) * shakeStrength * 0.9,
+        burst.basePlanetPosition.z + Math.sin(progress * Math.PI * 24 + 1.4) * shakeStrength * 0.6
       );
     }
 
     if (burst.basePlanetScale) {
       const pulseFade = 1 - smoothstep(chargeCut * 0.72, chargeCut + 0.22, progress);
-      const pulse = 1 + Math.sin(progress * Math.PI * 12) * 0.042 * pulseFade;
-      const preBurstSwell = smoothstep(chargeCut * 0.46, chargeCut * 0.98, progress) * 0.054;
-      const postBurstBump = smoothstep(chargeCut * 0.97, chargeCut + 0.09, progress) * (1 - smoothstep(chargeCut + 0.09, chargeCut + 0.28, progress)) * 0.11;
+      const pulse = 1 + Math.sin(progress * Math.PI * 12) * 0.056 * pulseFade;
+      const preBurstSwell = smoothstep(chargeCut * 0.46, chargeCut * 0.98, progress) * 0.068;
+      const postBurstBump = smoothstep(chargeCut * 0.97, chargeCut + 0.09, progress) * (1 - smoothstep(chargeCut + 0.09, chargeCut + 0.28, progress)) * 0.15;
       burst.planet.scale.copy(burst.basePlanetScale).multiplyScalar(pulse + preBurstSwell + postBurstBump);
     }
 
