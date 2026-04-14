@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>得物星宇宙 - 爆发预览</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(circle at 20% 10%, rgba(66, 222, 255, 0.14), transparent 28%),
+          radial-gradient(circle at 80% 0%, rgba(255, 130, 170, 0.12), transparent 30%),
+          linear-gradient(180deg, #04070d 0%, #08131b 38%, #05070d 100%);
+        color: #e9f6ff;
+        font-family: "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+      }
+
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 20px;
+      }
+
+      .preview-shell {
+        display: flex;
+        gap: 28px;
+        align-items: flex-start;
+      }
+
+      .phone-frame {
+        position: relative;
+        width: 375px;
+        height: 812px;
+        border-radius: 28px;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 50% 18%, rgba(30, 224, 255, 0.22), transparent 32%),
+          linear-gradient(180deg, #03121a 0%, #05080e 42%, #03060c 100%);
+        box-shadow:
+          0 28px 90px rgba(0, 0, 0, 0.56),
+          0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+      }
+
+      .space-glow {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse at 50% 8%, rgba(40, 225, 255, 0.36), transparent 36%),
+          radial-gradient(ellipse at 50% 34%, rgba(0, 182, 148, 0.16), transparent 42%);
+        filter: blur(18px);
+        opacity: 0.9;
+        pointer-events: none;
+      }
+
+      #sceneCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .status {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 15px 18px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 600;
+        z-index: 5;
+      }
+
+      .title-block {
+        position: absolute;
+        left: 50%;
+        top: 92px;
+        transform: translateX(-50%);
+        width: 248px;
+        text-align: center;
+        z-index: 5;
+      }
+
+      .title-block img {
+        width: 100%;
+        display: block;
+      }
+
+      .progress-card {
+        position: absolute;
+        left: 50%;
+        top: 180px;
+        width: 280px;
+        height: 78px;
+        transform: translateX(-50%);
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: linear-gradient(180deg, rgba(25, 31, 48, 0.82), rgba(17, 22, 34, 0.88));
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        box-shadow:
+          0 0 0 1px rgba(118, 228, 255, 0.05) inset,
+          0 10px 24px rgba(0, 0, 0, 0.24);
+        z-index: 5;
+      }
+
+      .progress-copy {
+        font-size: 12px;
+        line-height: 1.4;
+        color: rgba(241, 247, 255, 0.86);
+      }
+
+      .progress-bar {
+        position: absolute;
+        left: 16px;
+        right: 58px;
+        bottom: 18px;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+
+      .progress-bar::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 72%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, rgba(119, 99, 191, 0.8), rgba(107, 241, 245, 0.95), rgba(255, 255, 255, 0.92));
+      }
+
+      .gift {
+        position: absolute;
+        right: 16px;
+        bottom: 12px;
+        width: 28px;
+        height: 28px;
+        border-radius: 10px;
+        background: radial-gradient(circle at 50% 50%, rgba(160, 243, 255, 0.8), rgba(80, 214, 255, 0.12) 72%, transparent 74%);
+        filter: blur(0.2px);
+      }
+
+      .planet-tag {
+        position: absolute;
+        left: 50%;
+        top: 514px;
+        transform: translateX(-50%);
+        padding: 10px 18px;
+        border-radius: 16px;
+        background: rgba(28, 37, 60, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.18);
+        font-size: 14px;
+        z-index: 5;
+      }
+
+      .launch-row {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 194px;
+        display: grid;
+        grid-template-columns: 96px 1fr 96px;
+        gap: 10px;
+        z-index: 5;
+      }
+
+      .mini-btn,
+      .launch-btn {
+        height: 68px;
+        border: 0;
+        color: #eff7ff;
+        cursor: pointer;
+        border-radius: 14px;
+        background: linear-gradient(180deg, rgba(39, 55, 94, 0.9), rgba(25, 37, 66, 0.95));
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+          0 0 28px rgba(91, 213, 255, 0.12);
+      }
+
+      .launch-btn {
+        position: relative;
+        background:
+          radial-gradient(circle at 50% 16%, rgba(129, 236, 255, 0.38), transparent 44%),
+          linear-gradient(180deg, rgba(144, 219, 255, 0.92), rgba(106, 187, 242, 0.92));
+        color: #103048;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 1px;
+      }
+
+      .launch-btn::after {
+        content: "";
+        position: absolute;
+        inset: 7px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+      }
+
+      .bottom-marquee {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 170px;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 50% 0%, rgba(123, 230, 255, 0.08), rgba(0, 0, 0, 0) 34%),
+          linear-gradient(180deg, rgba(16, 22, 37, 0.92) 0%, rgba(10, 13, 23, 0.98) 100%);
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        transition: transform .3s ease, filter .3s ease, box-shadow .3s ease;
+        transform-origin: center center;
+        z-index: 4;
+      }
+
+      .bottom-marquee video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        object-position: center center;
+        display: block;
+        background: #0a0e17;
+      }
+
+      .side-panel {
+        width: 260px;
+        padding: 22px 20px;
+        border-radius: 22px;
+        background: rgba(10, 15, 24, 0.8);
+        box-shadow:
+          0 20px 60px rgba(0, 0, 0, 0.35),
+          0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+        backdrop-filter: blur(12px);
+      }
+
+      .side-panel h1 {
+        margin: 0 0 10px;
+        font-size: 22px;
+      }
+
+      .side-panel p {
+        margin: 0 0 16px;
+        line-height: 1.6;
+        color: rgba(231, 242, 255, 0.72);
+        font-size: 14px;
+      }
+
+      .side-panel .action {
+        width: 100%;
+        height: 48px;
+        border: 0;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #9de8ff, #63bbff);
+        color: #0a2740;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .side-panel .tip {
+        margin-top: 14px;
+        font-size: 12px;
+        color: rgba(231, 242, 255, 0.5);
+      }
+
+      @media (max-width: 880px) {
+        body {
+          padding: 20px 12px;
+        }
+
+        .preview-shell {
+          flex-direction: column;
+          align-items: center;
+        }
+
+        .side-panel {
+          width: 375px;
+          max-width: 100%;
+        }
+      }
+    </style>
+    <script src="./xingyuzhou-awaken-burst-runtime.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="preview-shell">
+      <div class="phone-frame">
+        <div class="space-glow"></div>
+        <canvas id="sceneCanvas"></canvas>
+
+        <div class="status">
+          <span>9:41</span>
+          <span>爆发预览</span>
+        </div>
+
+        <div class="title-block">
+          <img src="./标题0413.png" alt="收千万明星礼物" />
+        </div>
+
+        <div class="progress-card">
+          <div class="progress-copy">探测8个星球，瓜分免单福袋｜余2000份</div>
+          <div class="progress-bar"></div>
+          <div class="gift" aria-hidden="true"></div>
+        </div>
+
+        <div class="planet-tag">迪丽热巴 × 高能那颗</div>
+
+        <div class="launch-row">
+          <button class="mini-btn" type="button">更多机会</button>
+          <button class="launch-btn" id="previewBurstButton" type="button">探测星球 × 4</button>
+          <button class="mini-btn" type="button">分享加速</button>
+        </div>
+
+        <section class="bottom-marquee" id="bottomMarquee">
+          <video
+            id="bottomMarqueeVideo"
+            src="./bottom-marquee-0413.mp4"
+            preload="auto"
+            muted
+            playsinline
+          ></video>
+        </section>
+      </div>
+
+      <aside class="side-panel">
+        <h1>粒子爆发预览</h1>
+        <p>这个页面是给你直接看效果的独立 HTML。打开后点“探测星球 × 4”，就会播放新的层次化爆发、光晕、脉冲环和底部走马灯联动。</p>
+        <button class="action" id="replayAction" type="button">重新播放一遍</button>
+        <div class="tip">如果你想继续往“更梦幻”或“更克制”调，我们后面就在这个预览页上改，不影响主页面。</div>
+      </aside>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+
+      const canvas = document.getElementById("sceneCanvas");
+      const burstButton = document.getElementById("previewBurstButton");
+      const replayAction = document.getElementById("replayAction");
+      const bottomMarquee = document.getElementById("bottomMarquee");
+      const bottomMarqueeVideo = document.getElementById("bottomMarqueeVideo");
+
+      let scene;
+      let camera;
+      let renderer;
+      let planet;
+      let activeBurst = null;
+      let stars = null;
+
+      const burstConfig = {
+        durationMs: 2600,
+        spread: 1.2,
+        transitionAt: 0.82,
+        particleDensity: 1.18
+      };
+
+      function getParticleSpriteTexture() {
+        const size = 128;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const gradient = ctx.createRadialGradient(size / 2, size / 2, size * 0.06, size / 2, size / 2, size / 2);
+        gradient.addColorStop(0, "rgba(255,255,255,1)");
+        gradient.addColorStop(0.2, "rgba(255,255,255,0.95)");
+        gradient.addColorStop(0.54, "rgba(139, 233, 255, 0.42)");
+        gradient.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, size, size);
+        return new THREE.CanvasTexture(canvas);
+      }
+
+      function getBurstParticleCount(baseCount) {
+        return Math.max(120, Math.round(baseCount * burstConfig.particleDensity));
+      }
+
+      function getStableOrbitTilt() {
+        return {
+          x: THREE.MathUtils.degToRad(14),
+          y: 0,
+          z: THREE.MathUtils.degToRad(-10)
+        };
+      }
+
+      function buildStars() {
+        const geometry = new THREE.BufferGeometry();
+        const count = 520;
+        const positions = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          const stride = i * 3;
+          positions[stride] = (Math.random() - 0.5) * 520;
+          positions[stride + 1] = (Math.random() - 0.5) * 760;
+          positions[stride + 2] = -120 - Math.random() * 420;
+        }
+        geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        const material = new THREE.PointsMaterial({
+          color: 0xeaf8ff,
+          size: 1.5,
+          transparent: true,
+          opacity: 0.82,
+          depthWrite: false
+        });
+        stars = new THREE.Points(geometry, material);
+        scene.add(stars);
+      }
+
+      function buildPlanet() {
+        const geometry = new THREE.SphereGeometry(48, 72, 72);
+        const material = new THREE.MeshStandardMaterial({
+          color: 0x77dff4,
+          emissive: 0x154d73,
+          emissiveIntensity: 0.42,
+          roughness: 0.62,
+          metalness: 0.04
+        });
+        planet = new THREE.Mesh(geometry, material);
+        planet.position.set(0, -30, 0);
+        planet.userData.size = 48;
+        planet.userData.baseEmissiveIntensity = 0.16;
+        planet.userData.grayscaleColor = new THREE.Color(0x9cc7d5);
+        scene.add(planet);
+
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(78, 98, 120),
+          new THREE.MeshBasicMaterial({
+            color: 0xfaf5ff,
+            transparent: true,
+            opacity: 0.34,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        ring.rotation.x = Math.PI * 0.34;
+        ring.rotation.z = THREE.MathUtils.degToRad(-10);
+        ring.position.copy(planet.position);
+        scene.add(ring);
+
+        const ring2 = ring.clone();
+        ring2.scale.set(1.16, 0.92, 1);
+        ring2.material = ring.material.clone();
+        ring2.material.opacity = 0.16;
+        scene.add(ring2);
+      }
+
+      function setupBottomVideo() {
+        bottomMarqueeVideo.pause();
+        bottomMarqueeVideo.currentTime = 0;
+        bottomMarqueeVideo.addEventListener("loadedmetadata", () => {
+          if (Number.isFinite(bottomMarqueeVideo.duration) && bottomMarqueeVideo.duration > 0) {
+            burstConfig.durationMs = Math.max(700, Math.round(bottomMarqueeVideo.duration * 1000));
+          }
+        });
+      }
+
+      function resetBottomVideo() {
+        try {
+          bottomMarqueeVideo.pause();
+          bottomMarqueeVideo.playbackRate = 1;
+          bottomMarqueeVideo.currentTime = 0;
+        } catch {
+          /* noop */
+        }
+        window.XingyuzhouBurstRuntime?.resetMarqueeSync?.(bottomMarqueeVideo, bottomMarquee);
+      }
+
+      function playBottomVideo() {
+        try {
+          bottomMarqueeVideo.pause();
+          bottomMarqueeVideo.currentTime = 0;
+          const playPromise = bottomMarqueeVideo.play();
+          if (playPromise?.catch) {
+            playPromise.catch(() => {
+              /* noop */
+            });
+          }
+        } catch {
+          /* noop */
+        }
+      }
+
+      function clearBurst() {
+        if (!activeBurst) return;
+        if (activeBurst.group?.parent) {
+          activeBurst.group.parent.remove(activeBurst.group);
+        }
+        window.XingyuzhouBurstRuntime?.resetMarqueeSync?.(bottomMarqueeVideo, bottomMarquee);
+        activeBurst = null;
+      }
+
+      function startBurst() {
+        clearBurst();
+        planet.material.color.set(0x8be8ff);
+        planet.material.emissive.set(0x1e7fc2);
+        planet.material.emissiveIntensity = 0.56;
+        const color = new THREE.Color(0x73f0ff);
+        activeBurst = window.XingyuzhouBurstRuntime.createBurstSystem({
+          THREE,
+          planet,
+          color,
+          pointTexture: getParticleSpriteTexture(),
+          getBurstParticleCount,
+          getStableOrbitTilt,
+          particleDensity: burstConfig.particleDensity
+        });
+        planet.add(activeBurst.group);
+        activeBurst.planet = planet;
+        activeBurst.start = performance.now();
+        playBottomVideo();
+      }
+
+      function init() {
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(32, 375 / 812, 1, 1600);
+        camera.position.set(0, 12, 320);
+
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          alpha: true
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(375, 812, false);
+
+        const ambientLight = new THREE.AmbientLight(0x8edfff, 1.26);
+        scene.add(ambientLight);
+
+        const keyLight = new THREE.PointLight(0xb3fbff, 2.2, 900, 2);
+        keyLight.position.set(36, 140, 180);
+        scene.add(keyLight);
+
+        const fillLight = new THREE.PointLight(0xffb0f4, 1.4, 880, 2);
+        fillLight.position.set(-100, 60, 120);
+        scene.add(fillLight);
+
+        buildStars();
+        buildPlanet();
+        setupBottomVideo();
+        animate();
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const now = performance.now();
+
+        if (stars) {
+          stars.rotation.z += 0.00025;
+        }
+
+        if (planet) {
+          planet.rotation.y += 0.0028;
+          planet.rotation.z = Math.sin(now * 0.0002) * 0.03;
+        }
+
+        if (activeBurst) {
+          const progress = Math.min(1, (now - activeBurst.start) / Math.max(700, burstConfig.durationMs));
+          window.XingyuzhouBurstRuntime.updateBurstSystem({
+            THREE,
+            burst: activeBurst,
+            progress,
+            spread: burstConfig.spread,
+            transitionAt: burstConfig.transitionAt,
+            videoEl: bottomMarqueeVideo,
+            marqueeEl: bottomMarquee
+          });
+
+          if (progress >= 1) {
+            window.XingyuzhouBurstRuntime.resetMarqueeSync(bottomMarqueeVideo, bottomMarquee);
+            activeBurst = null;
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      burstButton.addEventListener("click", startBurst);
+      replayAction.addEventListener("click", startBurst);
+
+      init();
+    </script>
+  </body>
+</html>

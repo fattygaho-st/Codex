@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>得物星宇宙 - 页面还原</title>
+    <style>
+      :root {
+        --screen-w: 375px;
+        --screen-h: 812px;
+        --bg: #000000;
+        --white: #ffffff;
+        --side: #7f7f8e;
+        --muted: #aab;
+        --line: #f1f1f5;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #0a0a0d;
+        font-family: "PingFang SC", "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+      }
+
+      .screen {
+        position: relative;
+        width: var(--screen-w);
+        height: var(--screen-h);
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--white);
+      }
+
+      .space-bg {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        z-index: 0;
+        background: #000;
+      }
+
+      .space-bg canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        opacity: 1;
+      }
+
+      .galaxy-overlay {
+        position: absolute;
+        inset: 0;
+        background: url("https://threejs.org/examples/textures/galaxy_starfield.png") repeat;
+        opacity: 0.18;
+        pointer-events: none;
+        animation: galaxyMove 200s linear infinite;
+      }
+
+      .space-vignette {
+        position: absolute;
+        inset: 0;
+        background: transparent;
+        pointer-events: none;
+      }
+
+      @keyframes galaxyMove {
+        0% { transform: translate(0, 0) scale(1.2); }
+        50% { transform: translate(-50px, -30px) scale(1.25); }
+        100% { transform: translate(0, 0) scale(1.2); }
+      }
+
+      .status {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 375px;
+        height: 44px;
+        z-index: 5;
+      }
+
+      .status .bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .status .time {
+        position: absolute;
+        left: 21px;
+        top: 13px;
+        width: 54px;
+        color: #f1f1f5;
+        font-family: "SF Pro Text", sans-serif;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 18px;
+        letter-spacing: -0.3px;
+        text-align: center;
+      }
+
+      .status .signal,
+      .status .wifi,
+      .status .battery-cap {
+        position: absolute;
+        display: block;
+      }
+
+      .status .signal {
+        right: 64px;
+        top: 17px;
+        width: 17px;
+        height: 11.33px;
+      }
+
+      .status .wifi {
+        right: 43.67px;
+        top: 17.33px;
+        width: 15.33px;
+        height: 11.33px;
+      }
+
+      .battery {
+        position: absolute;
+        right: 14.34px;
+        top: 17.33px;
+        width: 24.33px;
+        height: 11.33px;
+      }
+
+      .battery .border {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 22px;
+        height: 11.33px;
+        border: 1px solid rgba(241, 241, 245, 0.35);
+        border-radius: 2.67px;
+      }
+
+      .battery .cap {
+        position: absolute;
+        right: 0;
+        top: 4px;
+        width: 1.33px;
+        height: 4px;
+      }
+
+      .battery .capacity {
+        position: absolute;
+        right: 2.67px;
+        top: 2px;
+        width: 18px;
+        height: 7.33px;
+        border-radius: 1.33px;
+        background: #f1f1f5;
+      }
+
+      .back {
+        position: absolute;
+        left: 14px;
+        top: 44px;
+        width: 24px;
+        height: 24px;
+        z-index: 5;
+      }
+
+      .brand {
+        position: absolute;
+        left: 50%;
+        top: 41px;
+        transform: translateX(-50%);
+        width: 145px;
+        height: 24px;
+        font-size: 14px;
+        line-height: 24px;
+        text-align: center;
+        white-space: nowrap;
+        z-index: 5;
+      }
+
+      .hero-title {
+        position: absolute;
+        left: 50%;
+        top: 68px;
+        transform: translateX(-50%);
+        width: 277px;
+        height: 33px;
+        color: #fff;
+        z-index: 5;
+      }
+
+      .hero-title .part-1 {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 125px;
+        font-size: 24px;
+        line-height: 33px;
+        text-align: center;
+        font-family: "Arial Narrow", "Helvetica Neue", sans-serif;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .hero-title .part-2 {
+        position: absolute;
+        left: 125px;
+        top: 0;
+        width: 152px;
+        font-family: "Arial Narrow", "Helvetica Neue", sans-serif;
+        line-height: 33px;
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      .hero-title .big {
+        font-size: 32px;
+      }
+
+      .hero-title .small {
+        font-size: 24px;
+        margin-left: 1px;
+      }
+
+      .progress {
+        position: absolute;
+        left: 50%;
+        top: 109px;
+        transform: translateX(-50%);
+        width: 194.77px;
+        padding: 4px 8px;
+        border: 0.5px solid var(--muted);
+        border-radius: 12px;
+        background: rgba(75, 75, 90, 0.6);
+        z-index: 5;
+      }
+
+      .progress-copy {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: 12px;
+        font-size: 10px;
+        line-height: 12px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .progress-copy .sep {
+        width: 1px;
+        height: 7px;
+        background: var(--muted);
+        transform: rotate(90deg);
+        opacity: 0.9;
+      }
+
+      .progress-track {
+        position: relative;
+        width: 178px;
+        height: 4px;
+        margin-top: 13px;
+      }
+
+      .progress-track::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: url("https://www.figma.com/api/mcp/asset/6ca42953-606a-4b5b-950b-186a851c456a");
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+      }
+
+      .progress-ball {
+        position: absolute;
+        right: -0.27px;
+        top: -14.83px;
+        width: 18.27px;
+        height: 21.84px;
+        mix-blend-mode: luminosity;
+      }
+
+      .side-btn {
+        position: absolute;
+        right: -7px;
+        width: 46px;
+        height: 62px;
+        padding: 12px 10px 12px 6px;
+        border-radius: 8px;
+        background: #7f7f8e;
+        color: #fff;
+        font-size: 10px;
+        line-height: 12px;
+        text-align: center;
+        z-index: 5;
+        overflow: hidden;
+      }
+
+      .side-btn span {
+        display: block;
+      }
+
+      .side-btn.prizes {
+        top: 97px;
+      }
+
+      .side-btn.stars {
+        top: 186px;
+      }
+
+      .ticker {
+        position: absolute;
+        left: 12px;
+        top: 577px;
+        width: 100px;
+        height: 20px;
+        padding: 4px;
+        border-radius: 12px;
+        background: linear-gradient(90deg, #7f7f8e 0%, rgba(127, 127, 142, 0) 100%);
+        color: #14151a;
+        font-size: 10px;
+        line-height: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        z-index: 5;
+      }
+
+      .orb-btn {
+        position: absolute;
+        width: 66px;
+        height: 65px;
+        mix-blend-mode: luminosity;
+        z-index: 5;
+      }
+
+      .orb-btn img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .orb-btn .txt {
+        position: absolute;
+        left: 50%;
+        color: #fff;
+        font-size: 11px;
+        line-height: 12px;
+        font-weight: 500;
+        transform: translateX(-50%);
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .orb-btn.task {
+        left: 11px;
+        top: 608px;
+      }
+
+      .orb-btn.task .line-1 {
+        top: 21px;
+      }
+
+      .orb-btn.task .line-2 {
+        top: 35px;
+      }
+
+      .orb-btn.share {
+        left: 297px;
+        top: 608px;
+      }
+
+      .orb-btn.share .txt {
+        top: 20px;
+      }
+
+      .launch {
+        position: absolute;
+        left: 76px;
+        top: 612px;
+        width: 222px;
+        height: 54px;
+        z-index: 5;
+      }
+
+      .launch .frame {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 222px;
+        height: 54px;
+        mix-blend-mode: luminosity;
+      }
+
+      .launch .label {
+        position: absolute;
+        left: 54px;
+        top: 13px;
+        width: 115px;
+        font-size: 22px;
+        line-height: 30px;
+        font-weight: 600;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .unlock-panel {
+        position: absolute;
+        left: 0;
+        top: 677px;
+        width: 375px;
+        height: 104px;
+        padding: 20px 0 8px 12px;
+        background: #a1a1ac;
+        overflow: hidden;
+        z-index: 5;
+      }
+
+      .unlock-header {
+        position: absolute;
+        left: 114px;
+        top: 0;
+        width: 131px;
+        height: 16px;
+      }
+
+      .unlock-header img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 131px;
+        height: 14px;
+      }
+
+      .unlock-header span {
+        position: absolute;
+        left: 30px;
+        top: 1px;
+        width: 70px;
+        color: #c7c7d7;
+        font-size: 10px;
+        line-height: 15px;
+        text-align: center;
+      }
+
+      .cards {
+        display: flex;
+        gap: 8px;
+        width: max-content;
+      }
+
+      .card {
+        position: relative;
+        flex: 0 0 auto;
+        width: 55.19px;
+        height: 76px;
+        overflow: hidden;
+        border-radius: 1.9px;
+        background: #fff;
+      }
+
+      .card.small {
+        width: 52.29px;
+        height: 72px;
+        margin-top: 2px;
+        border-radius: 1.8px;
+      }
+
+      .card.tiny {
+        width: 43.57px;
+        height: 60px;
+        margin-top: 8px;
+        border-radius: 1.5px;
+      }
+
+      .card .base,
+      .card .topper {
+        position: absolute;
+        mix-blend-mode: luminosity;
+      }
+
+      .card .shade {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.3);
+      }
+
+      .card.dark .shade {
+        background: rgba(0, 0, 0, 0.7);
+      }
+
+      .card.first .base {
+        left: -4.45px;
+        top: -8.14px;
+        width: 64.09px;
+        height: 114px;
+      }
+
+      .card.second .base,
+      .card.third .base,
+      .card.fourth .base,
+      .card.fifth .base,
+      .card.sixth .base {
+        left: -4.45px;
+        top: -8.14px;
+        width: 64.09px;
+        height: 114px;
+      }
+
+      .card.second .topper {
+        left: -14.48px;
+        top: -40.71px;
+        width: 98.02px;
+        height: 175.52px;
+      }
+
+      .card.third .topper {
+        left: -4.52px;
+        top: -28.95px;
+        width: 65.98px;
+        height: 142.95px;
+      }
+
+      .card.fourth .topper {
+        left: -4.52px;
+        top: -13.57px;
+        width: 63.64px;
+        height: 115.81px;
+      }
+
+      .card.fifth .topper {
+        left: -7.24px;
+        top: -28.95px;
+        width: 64.84px;
+        height: 116.71px;
+      }
+
+      .card.sixth .topper {
+        left: -6.33px;
+        top: -2.71px;
+        width: 64.6px;
+        height: 114.9px;
+      }
+
+      .card.small .base {
+        left: -4.22px;
+        top: -7.71px;
+        width: 60.72px;
+        height: 108px;
+      }
+
+      .card.small .topper {
+        left: -4.29px;
+        top: -12.86px;
+        width: 60.29px;
+        height: 109.71px;
+      }
+
+      .card.tiny .base {
+        left: -3.51px;
+        top: -6.43px;
+        width: 50.6px;
+        height: 90px;
+      }
+
+      .card.tiny .topper {
+        left: -5px;
+        top: -2.14px;
+        width: 51px;
+        height: 90.71px;
+      }
+
+      @media (max-width: 410px) {
+        body {
+          background: #000;
+        }
+
+        .screen {
+          width: 100vw;
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="screen">
+      <div class="space-bg" id="space-bg" aria-hidden="true">
+        <div class="galaxy-overlay"></div>
+        <div class="space-vignette"></div>
+      </div>
+
+      <section class="status" aria-label="状态栏">
+        <img class="bg" src="https://www.figma.com/api/mcp/asset/f4178f60-bea9-4a5e-997d-38be9c5c539a" alt="" />
+        <div class="time">9:41</div>
+        <img class="signal" src="https://www.figma.com/api/mcp/asset/053e871c-3054-4b97-a5fb-d37c5a35efbb" alt="" />
+        <img class="wifi" src="https://www.figma.com/api/mcp/asset/2ba8d83e-edf5-468e-9008-f5485baa6e35" alt="" />
+        <div class="battery" aria-hidden="true">
+          <div class="border"></div>
+          <img class="cap" src="https://www.figma.com/api/mcp/asset/98b53cac-c55a-42dc-991a-14c448eba3c0" alt="" />
+          <div class="capacity"></div>
+        </div>
+      </section>
+
+      <img class="back" src="https://www.figma.com/api/mcp/asset/a8b22c1f-05a4-4fb0-9258-69809de70f50" alt="返回" />
+      <div class="brand">得物星宇宙</div>
+
+      <div class="hero-title" aria-label="活动标题">
+        <span class="part-1">点亮星球赢</span>
+        <span class="part-2"><span class="big">10万份</span><span class="small">免单</span></span>
+      </div>
+
+      <section class="progress" aria-label="活动进度">
+        <div class="progress-copy">
+          <span>探测8个星球，瓜分免单福袋</span>
+          <span class="sep"></span>
+          <span>余2000份</span>
+        </div>
+        <div class="progress-track">
+          <img class="progress-ball" src="https://www.figma.com/api/mcp/asset/bc087e5d-446b-4f1f-a922-e00f9b495b43" alt="" />
+        </div>
+      </section>
+
+      <aside class="side-btn prizes" aria-label="我的奖品">
+        <span>我</span>
+        <span>的</span>
+        <span>奖</span>
+        <span>品</span>
+      </aside>
+
+      <aside class="side-btn stars" aria-label="入驻明星">
+        <span>入</span>
+        <span>驻</span>
+        <span>明</span>
+        <span>星</span>
+      </aside>
+
+      <div class="ticker">*喵抽中迪丽热巴专属…</div>
+
+      <div class="orb-btn task" aria-label="做任务得次数">
+        <img src="https://www.figma.com/api/mcp/asset/f5dbea14-f062-48cf-b9fa-7c9f6ac00f5d" alt="" />
+        <span class="txt line-1">做任务</span>
+        <span class="txt line-2">得次数</span>
+      </div>
+
+      <div class="launch" aria-label="探测星球">
+        <img class="frame" src="https://www.figma.com/api/mcp/asset/34076731-2480-479e-88b1-abc57a8d8521" alt="" />
+        <div class="label">探测星球×4</div>
+      </div>
+
+      <div class="orb-btn share" aria-label="分享加速">
+        <img src="https://www.figma.com/api/mcp/asset/f5dbea14-f062-48cf-b9fa-7c9f6ac00f5d" alt="" />
+        <span class="txt">分享<br />加速</span>
+      </div>
+
+      <section class="unlock-panel" aria-label="待解锁星球">
+        <div class="unlock-header">
+          <img src="https://www.figma.com/api/mcp/asset/290bf5e4-cbc4-4583-a888-fb0475af2ab1" alt="" />
+          <span>待解锁星球</span>
+        </div>
+
+        <div class="cards">
+          <div class="card first">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card second dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/74d2c003-6165-404a-8841-96f3832b485a" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card third dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/691e2c94-0caf-46c0-84bc-97c9bcf4662e" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card fourth dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/3a86518b-104c-4881-bb35-62c3c6d91493" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card fifth dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/d3b9880a-cb7c-4038-94c0-ac6fcf860ec0" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card sixth dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/f5af4ed3-6501-4473-bce0-0950bb5b3b19" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card small dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/3a86518b-104c-4881-bb35-62c3c6d91493" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card tiny dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/f5af4ed3-6501-4473-bce0-0950bb5b3b19" alt="" />
+            <div class="shade"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+
+      let scene, camera, renderer, composer, controls;
+      let planets = [];
+      const orbitOriginalRotations = new Map();
+      const focusSpeed = 0.08;
+      let isFocusing = false;
+      let targetPlanet = null;
+      let originalCameraPos;
+      let originalControlsTarget;
+      let focusViewDirection = null;
+
+      const moonTextures = [
+        { name: "月球", map: "https://threejs.org/examples/textures/planets/moon_1024.jpg" },
+        { name: "月球表面", map: "https://threejs.org/examples/textures/planets/moon_1k.jpg" }
+      ];
+
+      const colorfulPlanetsConfig = [
+        { name: "赤红星球", color: 0xff4444, emissive: 0x441111, roughness: 0.6, metalness: 0.2 },
+        { name: "深海蓝星", color: 0x4444ff, emissive: 0x111144, roughness: 0.5, metalness: 0.3 },
+        { name: "祖母绿星", color: 0x44ff44, emissive: 0x114411, roughness: 0.7, metalness: 0.1 },
+        { name: "黄金星球", color: 0xffff44, emissive: 0x444411, roughness: 0.4, metalness: 0.4 },
+        { name: "梦幻紫星", color: 0xaa44ff, emissive: 0x331144, roughness: 0.5, metalness: 0.3 },
+        { name: "烈焰橙星", color: 0xffaa44, emissive: 0x443311, roughness: 0.6, metalness: 0.2 },
+        { name: "青蓝星球", color: 0x44ffff, emissive: 0x114444, roughness: 0.5, metalness: 0.3 },
+        { name: "蔷薇粉星", color: 0xff44aa, emissive: 0x441133, roughness: 0.6, metalness: 0.2 },
+        { name: "青柠绿星", color: 0x44ffaa, emissive: 0x114433, roughness: 0.7, metalness: 0.1 },
+        { name: "琥珀金星", color: 0xffdd99, emissive: 0x443311, roughness: 0.3, metalness: 0.5 }
+      ];
+
+      const featuredMoonLayouts = [
+        { x: -238, y: 214, z: -164, size: 96, textureIndex: 0 },
+        { x: 188, y: 56, z: -24, size: 36, textureIndex: 1 },
+        { x: -104, y: -248, z: 38, size: 26, textureIndex: 0 },
+        { x: 126, y: -332, z: 8, size: 28, textureIndex: 1 },
+        { x: 32, y: 132, z: 64, size: 13, textureIndex: 0 },
+        { x: 226, y: 262, z: 28, size: 15, textureIndex: 1 },
+        { x: -166, y: 352, z: 102, size: 13, textureIndex: 0 },
+        { x: 92, y: 346, z: 132, size: 11, textureIndex: 1 },
+        { x: -18, y: -414, z: 142, size: 12, textureIndex: 0 },
+        { x: 244, y: -144, z: 126, size: 9, textureIndex: 1 }
+      ];
+
+      const depthMoonLayouts = [
+        { x: -382, y: 124, z: -462, size: 14, textureIndex: 1 },
+        { x: 388, y: -232, z: -426, size: 13, textureIndex: 0 },
+        { x: -58, y: -498, z: -482, size: 15, textureIndex: 1 },
+        { x: 44, y: 526, z: -518, size: 12, textureIndex: 0 },
+        { x: -434, y: -512, z: -396, size: 11, textureIndex: 1 },
+        { x: 418, y: 302, z: -446, size: 10, textureIndex: 0 }
+      ];
+
+      const accentPlanetLayouts = [
+        { x: 214, y: -254, z: -72, size: 17, colorIndex: 1 },
+        { x: -224, y: -326, z: -72, size: 18, colorIndex: 7 },
+        { x: 168, y: 240, z: -92, size: 12, colorIndex: 6 },
+        { x: -76, y: 108, z: -108, size: 9, colorIndex: 4 }
+      ];
+
+      const supplementalMoonLayouts = Array.from({ length: 14 }, (_, index) => {
+        const angle = (-Math.PI * 0.2) + (index / 14) * Math.PI * 1.9;
+        const radiusX = 388 + (index % 3) * 58;
+        const radiusY = 548 + ((index + 1) % 4) * 72;
+        const x = Math.cos(angle) * radiusX;
+        const y = Math.sin(angle) * radiusY * 0.94;
+        const z = -440 + (index % 5) * 122;
+        const size = 6.5 + (index % 4) * 1.6;
+        return {
+          x: Number(x.toFixed(2)),
+          y: Number(y.toFixed(2)),
+          z,
+          size: Number(size.toFixed(2)),
+          textureIndex: index % 2
+        };
+      });
+
+      const supplementalAccentLayouts = Array.from({ length: 6 }, (_, index) => {
+        const angle = (-Math.PI * 0.34) + (index / 6) * Math.PI * 1.88;
+        const radiusX = 336 + (index % 3) * 42;
+        const radiusY = 446 + ((index + 2) % 3) * 58;
+        const x = Math.cos(angle) * radiusX;
+        const y = Math.sin(angle) * radiusY;
+        const z = -376 + (index % 4) * 102;
+        return {
+          x: Number(x.toFixed(2)),
+          y: Number(y.toFixed(2)),
+          z,
+          size: 7 + (index % 3) * 1.6,
+          colorIndex: index % colorfulPlanetsConfig.length
+        };
+      });
+
+      function init() {
+        const container = document.getElementById("space-bg");
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 5000);
+        camera.position.set(-92, 64, 214);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 2.0;
+        renderer.setClearColor(0x000000, 0);
+        container.prepend(renderer.domElement);
+
+        createStarField();
+        setupLights();
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.minDistance = 32;
+        controls.maxDistance = 420;
+        controls.enablePan = true;
+        controls.enableZoom = true;
+        controls.enableRotate = true;
+        controls.zoomSpeed = 1.8;
+        controls.rotateSpeed = 0.72;
+        controls.panSpeed = 0.85;
+        controls.zoomToCursor = true;
+        controls.screenSpacePanning = true;
+        controls.target.set(-118, 138, -48);
+        originalCameraPos = camera.position.clone();
+        originalControlsTarget = controls.target.clone();
+
+        loadMoonTextures().then((moonTexturesLoaded) => {
+          createAllPlanets(moonTexturesLoaded);
+          createPlanetStars();
+          createPlanetOrbits();
+          setupEventListeners();
+        });
+
+        window.addEventListener("resize", resizeRenderer);
+        animate();
+      }
+
+      function resizeRenderer() {
+        const container = document.getElementById("space-bg");
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+        if (composer) composer.setSize(width, height);
+      }
+
+      function createSingleLineOrbit(planet, color, baseRadius) {
+        const orbitCount = planet.userData.size >= 32 ? 3 : planet.userData.size >= 16 ? 2 : 1;
+        const orbitPalette = [
+          new THREE.Color(0xf7f7fa),
+          new THREE.Color(0xe7e7ee),
+          new THREE.Color(0xd6d6e0)
+        ];
+        const tiltX = THREE.MathUtils.degToRad(18 + (planet.userData.id % 4) * 4);
+        const tiltZ = THREE.MathUtils.degToRad(-24 + (planet.userData.id % 5) * 6);
+        const eccentricity = 0.86 + (planet.userData.id % 3) * 0.035;
+
+        orbitOriginalRotations.set(planet, []);
+
+        for (let i = 0; i < orbitCount; i++) {
+          const baseRingMultiplier = planet.userData.size >= 80 ? 1.04 : planet.userData.size >= 28 ? 1.06 : planet.userData.size >= 16 ? 1.09 : 1.12;
+          const ringGap = planet.userData.size >= 80 ? 8.7 : planet.userData.size >= 28 ? 6.9 : planet.userData.size >= 16 ? 4.6 : 3.4;
+          const orbitRadiusX = baseRadius * baseRingMultiplier + i * ringGap;
+          const orbitRadiusZ = orbitRadiusX * eccentricity;
+          const orbitGeometry = new THREE.BufferGeometry();
+          const points = [];
+          const segmentCount = 160;
+          for (let j = 0; j <= segmentCount; j++) {
+            const angle = (j / segmentCount) * Math.PI * 2;
+            points.push(
+              new THREE.Vector3(
+                Math.cos(angle) * orbitRadiusX,
+                0,
+                Math.sin(angle) * orbitRadiusZ
+              )
+            );
+          }
+          orbitGeometry.setFromPoints(points);
+
+          const hazeOrbit = new THREE.LineLoop(
+            orbitGeometry,
+            new THREE.LineBasicMaterial({
+              color: orbitPalette[i % orbitPalette.length],
+              transparent: true,
+              opacity: 0.12 - i * 0.02,
+              linewidth: 1,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending
+            })
+          );
+          hazeOrbit.scale.set(1.028, 1, 1.028);
+          hazeOrbit.renderOrder = 1;
+
+          const orbit = new THREE.LineLoop(
+            orbitGeometry,
+            new THREE.LineBasicMaterial({
+              color: orbitPalette[i % orbitPalette.length],
+              transparent: true,
+              opacity: 0.34 - i * 0.06,
+              linewidth: 1,
+              depthWrite: false
+            })
+          );
+          orbit.renderOrder = 2;
+          const originalRotation = {
+            x: tiltX + i * 0.01,
+            z: tiltZ - i * 0.012
+          };
+          hazeOrbit.rotation.x = originalRotation.x;
+          hazeOrbit.rotation.z = originalRotation.z;
+          orbit.rotation.x = originalRotation.x;
+          orbit.rotation.z = originalRotation.z;
+          orbitOriginalRotations.get(planet).push({ orbit: hazeOrbit, rotation: originalRotation });
+          orbitOriginalRotations.get(planet).push({ orbit, rotation: originalRotation });
+
+          planet.add(hazeOrbit);
+          planet.add(orbit);
+          if (!planet.userData.orbits) planet.userData.orbits = [];
+          planet.userData.orbits.push(hazeOrbit);
+          planet.userData.orbits.push(orbit);
+          planet.userData.orbitSpeed = (Math.random() - 0.5) * 0.0012;
+        }
+      }
+
+      function createPlanetOrbits() {
+        planets.forEach((planet) => {
+          const orbitColor = planet.userData.orbitColor || (planet.userData.name.includes("月球") ? 0xf3f3f7 : 0xe0e0e0);
+          createSingleLineOrbit(planet, orbitColor, planet.userData.size * 1.1);
+        });
+      }
+
+      function restoreOrbitRotation(planet) {
+        if (!orbitOriginalRotations.has(planet)) return;
+        const orbitRotations = orbitOriginalRotations.get(planet);
+        planet.userData.orbits.forEach((orbit, index) => {
+          if (orbitRotations[index]) {
+            orbit.rotation.x = orbitRotations[index].rotation.x;
+            orbit.rotation.z = orbitRotations[index].rotation.z;
+          }
+        });
+      }
+
+      function createPlanetStars() {
+        planets.forEach((planet) => {
+          const starCount = Math.floor(Math.random() * 3) + 1;
+          const starGeometry = new THREE.BufferGeometry();
+          const starPositions = new Float32Array(starCount * 3);
+          const starColors = new Float32Array(starCount * 3);
+
+          for (let i = 0; i < starCount * 3; i += 3) {
+            const distance = Math.random() * 8 + 8;
+            const angle1 = Math.random() * Math.PI * 2;
+            const angle2 = Math.random() * Math.PI * 2;
+            starPositions[i] = planet.position.x + Math.cos(angle1) * Math.sin(angle2) * distance;
+            starPositions[i + 1] = planet.position.y + Math.sin(angle1) * Math.sin(angle2) * distance;
+            starPositions[i + 2] = planet.position.z + Math.cos(angle2) * distance;
+
+            const starColor = new THREE.Color(Math.random() * 0.2 + 0.8, Math.random() * 0.2 + 0.8, Math.random() * 0.2 + 0.8);
+            starColors[i] = starColor.r;
+            starColors[i + 1] = starColor.g;
+            starColors[i + 2] = starColor.b;
+          }
+
+          starGeometry.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+          starGeometry.setAttribute("color", new THREE.BufferAttribute(starColors, 3));
+
+          const planetStars = new THREE.Points(
+            starGeometry,
+            new THREE.PointsMaterial({
+              size: 0.15,
+              sizeAttenuation: true,
+              vertexColors: true,
+              transparent: true,
+              opacity: 0.6,
+              depthWrite: false
+            })
+          );
+          scene.add(planetStars);
+          planet.userData.stars = planetStars;
+          planet.userData.starRotationSpeed = (Math.random() - 0.5) * 0.0005;
+        });
+      }
+
+      function loadMoonTextures() {
+        return new Promise((resolve, reject) => {
+          const loader = new THREE.TextureLoader();
+          const textureList = [];
+          const timeout = setTimeout(() => reject(new Error("月球纹理加载超时")), 10000);
+          let loadedCount = 0;
+
+          moonTextures.forEach((tex, index) => {
+            loader.load(
+              tex.map,
+              (texture) => {
+                texture.needsUpdate = true;
+                textureList[index] = { texture, name: tex.name };
+                loadedCount++;
+                if (loadedCount === moonTextures.length) {
+                  clearTimeout(timeout);
+                  resolve(textureList);
+                }
+              },
+              null,
+              () => {
+                textureList[index] = { texture: null, name: "月球" };
+                loadedCount++;
+                if (loadedCount === moonTextures.length) {
+                  clearTimeout(timeout);
+                  resolve(textureList);
+                }
+              }
+            );
+          });
+        });
+      }
+
+      function createAllPlanets(moonTexturesLoaded) {
+        let planetId = 0;
+
+        function addMoonPlanet(layout, isBackground = false) {
+          const moonData = moonTexturesLoaded[layout.textureIndex ?? 0];
+          const material = new THREE.MeshStandardMaterial({
+            map: moonData.texture || null,
+            color: moonData.texture ? new THREE.Color(1.14, 1.14, 1.14) : new THREE.Color(0.84, 0.84, 0.84),
+            roughness: 0.62,
+            metalness: 0.16,
+            emissive: new THREE.Color(0x1f1f28),
+            emissiveIntensity: isBackground ? 0.28 : 0.42
+          });
+
+          const planet = new THREE.Mesh(new THREE.SphereGeometry(layout.size, 48, 48), material);
+          planet.position.set(layout.x, layout.y, layout.z);
+          planet.userData = {
+            id: planetId++,
+            size: layout.size,
+            name: moonData.name,
+            orbitColor: 0xf1f1f7,
+            baseEmissiveIntensity: isBackground ? 0.28 : 0.42
+          };
+          planet.rotationSpeed = (Math.random() - 0.5) * 0.0012;
+          planet.rotation.y = Math.random() * Math.PI * 2;
+          scene.add(planet);
+          planets.push(planet);
+        }
+
+        function addAccentPlanet(layout) {
+          const colorConfig = colorfulPlanetsConfig[layout.colorIndex];
+          const material = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(0xf3f3ff).lerp(new THREE.Color(colorConfig.color), 0.2),
+            roughness: colorConfig.roughness,
+            metalness: colorConfig.metalness,
+            emissive: new THREE.Color(colorConfig.emissive),
+            emissiveIntensity: 0.48
+          });
+
+          const planet = new THREE.Mesh(new THREE.SphereGeometry(layout.size, 40, 40), material);
+          const glow = new THREE.Mesh(
+            new THREE.SphereGeometry(layout.size * 1.05, 40, 40),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, side: THREE.BackSide })
+          );
+          planet.add(glow);
+          planet.position.set(layout.x, layout.y, layout.z);
+          planet.userData = {
+            id: planetId++,
+            size: layout.size,
+            name: colorConfig.name,
+            orbitColor: 0xdadbf8,
+            baseEmissiveIntensity: 0.48
+          };
+          planet.rotationSpeed = (Math.random() - 0.5) * 0.0014;
+          planet.rotation.y = Math.random() * Math.PI * 2;
+          scene.add(planet);
+          planets.push(planet);
+        }
+
+        const heroPlanet = featuredMoonLayouts[0];
+        const heroExclusionRadius = 240;
+        const isOutsideHeroOrbitZone = (layout) => {
+          const dx = layout.x - heroPlanet.x;
+          const dy = layout.y - heroPlanet.y;
+          return Math.hypot(dx, dy) >= heroExclusionRadius;
+        };
+
+        featuredMoonLayouts.forEach((layout) => addMoonPlanet(layout, false));
+        supplementalMoonLayouts.filter(isOutsideHeroOrbitZone).forEach((layout) => addMoonPlanet(layout, false));
+        depthMoonLayouts.filter(isOutsideHeroOrbitZone).forEach((layout) => addMoonPlanet(layout, true));
+        accentPlanetLayouts.filter(isOutsideHeroOrbitZone).forEach((layout) => addAccentPlanet(layout));
+        supplementalAccentLayouts.filter(isOutsideHeroOrbitZone).forEach((layout) => addAccentPlanet(layout));
+
+        const renderScene = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(renderer.domElement.width, renderer.domElement.height), 1.2, 0.5, 0.85);
+        composer = new EffectComposer(renderer);
+        composer.addPass(renderScene);
+        composer.addPass(bloomPass);
+      }
+
+      function createStarField() {
+        const farStarsGeometry = new THREE.BufferGeometry();
+        const farStarsCount = 6000;
+        const farPositions = new Float32Array(farStarsCount * 3);
+        for (let i = 0; i < farStarsCount * 3; i += 3) {
+          farPositions[i] = (Math.random() - 0.5) * 30000;
+          farPositions[i + 1] = (Math.random() - 0.5) * 30000;
+          farPositions[i + 2] = (Math.random() - 0.5) * 30000;
+        }
+        farStarsGeometry.setAttribute("position", new THREE.BufferAttribute(farPositions, 3));
+        scene.add(new THREE.Points(farStarsGeometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.25, sizeAttenuation: true })));
+
+        const nearStarsGeometry = new THREE.BufferGeometry();
+        const nearStarsCount = 2000;
+        const nearPositions = new Float32Array(nearStarsCount * 3);
+        const nearColors = new Float32Array(nearStarsCount * 3);
+        for (let i = 0; i < nearStarsCount * 3; i += 3) {
+          nearPositions[i] = (Math.random() - 0.5) * 10000;
+          nearPositions[i + 1] = (Math.random() - 0.5) * 10000;
+          nearPositions[i + 2] = (Math.random() - 0.5) * 10000;
+          const starColor = new THREE.Color(Math.random() * 0.1 + 0.7, Math.random() * 0.1 + 0.65, 0.8);
+          nearColors[i] = starColor.r;
+          nearColors[i + 1] = starColor.g;
+          nearColors[i + 2] = starColor.b;
+        }
+        nearStarsGeometry.setAttribute("position", new THREE.BufferAttribute(nearPositions, 3));
+        nearStarsGeometry.setAttribute("color", new THREE.BufferAttribute(nearColors, 3));
+        scene.add(new THREE.Points(nearStarsGeometry, new THREE.PointsMaterial({
+          size: 1.0,
+          sizeAttenuation: true,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.7,
+          depthWrite: false
+        })));
+
+        scene.add(new THREE.Mesh(
+          new THREE.SphereGeometry(80, 64, 64),
+          new THREE.MeshBasicMaterial({ color: 0x1a1a33, transparent: true, opacity: 0.08, side: THREE.BackSide })
+        ));
+      }
+
+      function setupLights() {
+        scene.add(new THREE.AmbientLight(0x444444, 0.9));
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1.3);
+        directionalLight.position.set(100, 100, 100);
+        scene.add(directionalLight);
+        const pointLight = new THREE.PointLight(0x66aaff, 0.9, 800);
+        pointLight.position.set(0, 0, 0);
+        scene.add(pointLight);
+        const fillLight = new THREE.DirectionalLight(0xffffff, 0.5);
+        fillLight.position.set(-100, -50, -100);
+        scene.add(fillLight);
+      }
+
+      function setupEventListeners() {
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        function cancelFocusMotion() {
+          if (!isFocusing) return;
+          isFocusing = false;
+          targetPlanet = null;
+        }
+
+        function resetView() {
+          isFocusing = true;
+          targetPlanet = null;
+
+          const animateReset = () => {
+            const cameraDistance = camera.position.distanceTo(originalCameraPos);
+            const targetDistance = controls.target.distanceTo(originalControlsTarget);
+            if (cameraDistance > 0.1 || targetDistance > 0.1) {
+              camera.position.lerp(originalCameraPos, focusSpeed);
+              controls.target.lerp(originalControlsTarget, focusSpeed);
+              requestAnimationFrame(animateReset);
+            } else {
+              isFocusing = false;
+              controls.minDistance = 32;
+            }
+          };
+
+          planets.forEach((planet) => {
+            if (planet.material && planet.material.emissiveIntensity !== undefined) {
+              planet.material.emissiveIntensity = planet.userData.baseEmissiveIntensity;
+            }
+          });
+
+          animateReset();
+        }
+
+        window.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") resetView();
+        });
+
+        controls.addEventListener("start", cancelFocusMotion);
+        renderer.domElement.addEventListener("wheel", cancelFocusMotion, { passive: true });
+        renderer.domElement.addEventListener("pointerdown", cancelFocusMotion, { passive: true });
+
+        renderer.domElement.addEventListener("click", (event) => {
+          const rect = renderer.domElement.getBoundingClientRect();
+          mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+          mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(mouse, camera);
+
+          const intersects = raycaster.intersectObjects(planets, false);
+          if (!intersects.length) return;
+
+          const selectedObject = intersects[0].object;
+          planets.forEach((planet) => {
+            if (planet.material && planet.material.emissiveIntensity !== undefined) {
+              planet.material.emissiveIntensity = planet.userData.baseEmissiveIntensity;
+            }
+          });
+
+          selectedObject.material.emissiveIntensity = 1.5;
+
+          isFocusing = true;
+          targetPlanet = selectedObject;
+          focusViewDirection = new THREE.Vector3(0.72, 0.26, 1.92).normalize();
+          controls.minDistance = Math.max(26, selectedObject.userData.size * 1.05);
+        });
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        planets.forEach((planet) => {
+          if (planet && planet.rotationSpeed) {
+            planet.rotation.y += planet.rotationSpeed;
+            if (planet.userData.stars && planet.userData.starRotationSpeed) {
+              planet.userData.stars.rotation.y += planet.userData.starRotationSpeed;
+              planet.userData.stars.rotation.x += planet.userData.starRotationSpeed * 0.8;
+            }
+            if (planet.userData.orbits && planet.userData.orbitSpeed) {
+              planet.userData.orbits.forEach((orbit) => {
+                orbit.rotation.y += planet.userData.orbitSpeed;
+              });
+            }
+          }
+        });
+
+        if (isFocusing && targetPlanet) {
+          const viewDir = focusViewDirection || new THREE.Vector3(0.72, 0.26, 1.92).normalize();
+          const focusDistance = Math.max(138, targetPlanet.userData.size * 7.4);
+          const targetCameraPos = new THREE.Vector3()
+            .copy(targetPlanet.position)
+            .add(viewDir.clone().multiplyScalar(focusDistance))
+            .add(new THREE.Vector3(targetPlanet.userData.size * 0.18, targetPlanet.userData.size * 0.42, 0));
+          if (camera.position.distanceTo(targetCameraPos) > 0.1) {
+            camera.position.lerp(targetCameraPos, 0.055);
+            controls.target.lerp(targetPlanet.position, 0.055);
+          } else {
+            isFocusing = false;
+          }
+        }
+
+        controls.update();
+        if (composer) composer.render();
+        else renderer.render(scene, camera);
+      }
+
+      init();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>欢迎来到得物星宇宙</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --page-width: min(100vw, calc(100vh * 375 / 790));
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #000;
+        color: #fff;
+        font-family: "PingFang SC", "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+
+      .screen {
+        position: relative;
+        width: var(--page-width);
+        aspect-ratio: 375 / 790;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 50% 66%, rgba(255, 255, 255, 0.035), transparent 28%),
+          radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.02), transparent 34%),
+          #000;
+      }
+
+      .warp-bg,
+      .warp-overlay,
+      .noise {
+        position: absolute;
+        inset: 0;
+      }
+
+      .warp-bg {
+        background: #000;
+      }
+
+      .warp-overlay {
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 50% 58%, rgba(255, 255, 255, 0.038), transparent 24%),
+          linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0) 18%, rgba(0, 0, 0, 0) 100%);
+      }
+
+      .noise {
+        pointer-events: none;
+        opacity: 0.12;
+        mix-blend-mode: screen;
+        background-image:
+          radial-gradient(circle at 16% 20%, rgba(255, 255, 255, 0.72) 0 1px, transparent 1.2px),
+          radial-gradient(circle at 72% 16%, rgba(255, 255, 255, 0.48) 0 1px, transparent 1.2px),
+          radial-gradient(circle at 84% 40%, rgba(255, 255, 255, 0.5) 0 1px, transparent 1.2px),
+          radial-gradient(circle at 12% 76%, rgba(255, 255, 255, 0.54) 0 1px, transparent 1.2px),
+          radial-gradient(circle at 86% 88%, rgba(255, 255, 255, 0.68) 0 1px, transparent 1.2px);
+      }
+
+      .content {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+      }
+
+      .headline {
+        position: absolute;
+        left: 12.4%;
+        top: 17.47%;
+        width: 75.2%;
+        display: grid;
+        gap: 12px;
+        text-align: center;
+      }
+
+      .headline h1,
+      .headline p {
+        margin: 0;
+        text-shadow: 0 0 4px rgba(0, 0, 0, 0.4);
+      }
+
+      .headline h1 {
+        font-size: clamp(22px, 5.9vw, 22px);
+        line-height: 24px;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+
+      .headline p {
+        font-size: clamp(16px, 4.3vw, 16px);
+        line-height: 24px;
+        font-weight: 500;
+      }
+
+      .cta {
+        position: absolute;
+        left: 14.67%;
+        bottom: 7.6%;
+        width: 70.67%;
+        height: 44px;
+        border: 1px solid rgba(255, 255, 255, 0.96);
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.01);
+        color: #fff;
+        font-size: 16px;
+        line-height: 20px;
+        font-weight: 500;
+        cursor: pointer;
+        transition:
+          background-color 180ms ease,
+          box-shadow 180ms ease,
+          transform 180ms ease;
+      }
+
+      .cta:hover {
+        background: rgba(255, 255, 255, 0.06);
+        box-shadow: 0 0 18px rgba(255, 255, 255, 0.12);
+      }
+
+      .cta:active {
+        transform: translateY(1px);
+      }
+
+      .cta:focus-visible {
+        outline: 2px solid rgba(255, 255, 255, 0.92);
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="screen" data-node-id="96:770">
+      <div class="warp-bg" id="warpBackground" data-node-id="96:771"></div>
+      <div class="warp-overlay" aria-hidden="true"></div>
+      <div class="noise" aria-hidden="true"></div>
+
+      <section class="content">
+        <header class="headline" data-node-id="96:779">
+          <h1 data-node-id="96:782">欢迎来到得物星宇宙</h1>
+          <p data-node-id="96:785">探测星球可得明星好礼</p>
+        </header>
+
+        <button class="cta" id="enterButton" type="button" data-node-id="96:772">进入星宇宙</button>
+      </section>
+    </main>
+
+    <script src="./particle-warp-intro.js"></script>
+    <script>
+      const warp = new window.ParticleWarpIntro({
+        container: document.getElementById("warpBackground"),
+        duration: null,
+        allowSkip: false,
+        particleCount: 72,
+        speed: 0.0074,
+        backgroundAlpha: 0.15
+      });
+
+      warp.play();
+
+      document.getElementById("enterButton").addEventListener("click", () => {
+        window.location.href = "./xingyuzhou-awaken-galaxy.html";
+      });
+    </script>
+  </body>
+</html>

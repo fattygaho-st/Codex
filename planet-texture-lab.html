@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>星球纹理预览台</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg-1: #010205;
+        --bg-2: #040814;
+        --panel: rgba(9, 16, 36, 0.7);
+        --panel-strong: rgba(13, 21, 47, 0.88);
+        --line: rgba(183, 210, 255, 0.14);
+        --line-strong: rgba(183, 210, 255, 0.22);
+        --text: rgba(242, 247, 255, 0.96);
+        --muted: rgba(189, 206, 239, 0.68);
+        --accent: #6bb6ff;
+        --accent-2: #9b8cff;
+        --shadow: 0 28px 72px rgba(0, 0, 0, 0.4);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(circle at 50% 18%, rgba(40, 72, 160, 0.1), transparent 24%),
+          radial-gradient(circle at 82% 20%, rgba(34, 52, 108, 0.08), transparent 30%),
+          linear-gradient(180deg, var(--bg-2) 0%, var(--bg-1) 42%, #000 100%);
+        color: var(--text);
+        font-family: "SF Pro Display", "PingFang SC", "Avenir Next", sans-serif;
+      }
+
+      body {
+        overflow: hidden;
+      }
+
+      .app {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        height: 100vh;
+      }
+
+      .viewport {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+
+      #scene {
+        position: absolute;
+        inset: 0;
+      }
+
+      .hero-copy {
+        position: absolute;
+        left: 32px;
+        top: 28px;
+        z-index: 3;
+        max-width: min(560px, calc(100% - 64px));
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(152, 188, 255, 0.2);
+        background: rgba(8, 15, 33, 0.44);
+        color: rgba(208, 223, 255, 0.88);
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+      }
+
+      .hero-copy h1 {
+        margin: 18px 0 10px;
+        font-size: clamp(34px, 5vw, 58px);
+        line-height: 0.96;
+        letter-spacing: -0.04em;
+        text-wrap: balance;
+      }
+
+      .hero-copy p {
+        margin: 0;
+        max-width: 470px;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.65;
+      }
+
+      .hint-bar {
+        position: absolute;
+        left: 32px;
+        bottom: 28px;
+        z-index: 3;
+        display: inline-flex;
+        gap: 10px;
+        align-items: center;
+        padding: 12px 16px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: rgba(8, 12, 24, 0.54);
+        color: rgba(220, 232, 255, 0.82);
+        font-size: 13px;
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+
+      .sidebar {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        height: 100vh;
+        padding: 22px 18px 18px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        background:
+          linear-gradient(180deg, rgba(6, 10, 22, 0.82) 0%, rgba(2, 5, 12, 0.92) 100%);
+        border-left: 1px solid rgba(177, 204, 255, 0.12);
+        box-shadow: -16px 0 40px rgba(0, 0, 0, 0.14);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        scrollbar-width: thin;
+        scrollbar-color: rgba(152, 188, 255, 0.32) transparent;
+      }
+
+      .sidebar::-webkit-scrollbar {
+        width: 10px;
+      }
+
+      .sidebar::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      .sidebar::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        border: 2px solid transparent;
+        background: rgba(152, 188, 255, 0.26);
+        background-clip: padding-box;
+      }
+
+      .panel {
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: linear-gradient(180deg, rgba(15, 22, 46, 0.82), rgba(9, 14, 30, 0.92));
+        box-shadow: var(--shadow);
+      }
+
+      .panel h2,
+      .panel h3 {
+        margin: 0;
+        font-size: 15px;
+        letter-spacing: 0.02em;
+      }
+
+      .panel p {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .texture-card {
+        display: grid;
+        gap: 14px;
+      }
+
+      .preview-thumb {
+        position: relative;
+        overflow: hidden;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        aspect-ratio: 2 / 1;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01)),
+          radial-gradient(circle at 50% 40%, rgba(71, 126, 255, 0.2), transparent 50%),
+          rgba(4, 8, 17, 0.92);
+      }
+
+      .preview-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        opacity: 0.94;
+      }
+
+      .preview-badge {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(6, 10, 20, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font-size: 12px;
+        color: rgba(236, 243, 255, 0.92);
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .meta-item {
+        padding: 12px;
+        border-radius: 16px;
+        border: 1px solid rgba(188, 211, 255, 0.08);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .meta-item span {
+        display: block;
+        color: rgba(195, 210, 238, 0.6);
+        font-size: 11px;
+      }
+
+      .meta-item strong {
+        display: block;
+        margin-top: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        word-break: break-word;
+      }
+
+      .dropzone {
+        position: relative;
+        display: grid;
+        gap: 10px;
+        padding: 16px;
+        border: 1px dashed rgba(171, 203, 255, 0.28);
+        border-radius: 18px;
+        background:
+          linear-gradient(180deg, rgba(72, 125, 255, 0.08), rgba(72, 125, 255, 0.03)),
+          rgba(255, 255, 255, 0.02);
+        transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+      }
+
+      .dropzone.active {
+        border-color: rgba(129, 190, 255, 0.62);
+        background:
+          linear-gradient(180deg, rgba(72, 125, 255, 0.18), rgba(72, 125, 255, 0.06)),
+          rgba(255, 255, 255, 0.03);
+        transform: translateY(-2px);
+      }
+
+      .dropzone strong {
+        font-size: 14px;
+      }
+
+      .dropzone span {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .button-row,
+      .url-row {
+        display: flex;
+        gap: 10px;
+      }
+
+      .button,
+      button,
+      .file-label {
+        appearance: none;
+        border: 0;
+        border-radius: 999px;
+        padding: 11px 16px;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.18s ease, opacity 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      }
+
+      .button:hover,
+      button:hover,
+      .file-label:hover {
+        transform: translateY(-1px);
+      }
+
+      .button.primary,
+      button.primary,
+      .file-label {
+        color: #081225;
+        background: linear-gradient(180deg, #ecf5ff 0%, #b5d7ff 100%);
+      }
+
+      .button.secondary,
+      button.secondary {
+        color: var(--text);
+        border: 1px solid var(--line-strong);
+        background: rgba(255, 255, 255, 0.04);
+      }
+
+      input[type="file"] {
+        display: none;
+      }
+
+      .url-input {
+        width: 100%;
+        min-width: 0;
+        padding: 11px 14px;
+        border-radius: 14px;
+        border: 1px solid rgba(185, 211, 255, 0.16);
+        outline: none;
+        background: rgba(4, 10, 22, 0.72);
+        color: var(--text);
+        font: inherit;
+      }
+
+      .url-input::placeholder {
+        color: rgba(197, 212, 241, 0.34);
+      }
+
+      .control-list {
+        display: grid;
+        gap: 14px;
+        margin-top: 4px;
+      }
+
+      .control-group-title {
+        margin: 2px 0 0;
+        color: rgba(210, 224, 252, 0.7);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .control {
+        display: grid;
+        gap: 8px;
+      }
+
+      .control-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: baseline;
+      }
+
+      .control label {
+        font-size: 13px;
+        color: rgba(239, 244, 255, 0.92);
+      }
+
+      .control output {
+        color: rgba(180, 204, 255, 0.84);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        accent-color: #84bfff;
+      }
+
+      .toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 2px;
+      }
+
+      .toggle input {
+        width: 18px;
+        height: 18px;
+      }
+
+      .joystick-panel {
+        display: grid;
+        gap: 14px;
+        margin-top: 4px;
+      }
+
+      .joystick-panel p {
+        margin: 0;
+        font-size: 12px;
+      }
+
+      .joystick-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        width: min(220px, 100%);
+      }
+
+      .joy-spacer {
+        min-height: 58px;
+      }
+
+      .joy-button {
+        min-height: 58px;
+        border-radius: 20px;
+        border: 1px solid rgba(185, 211, 255, 0.16);
+        background:
+          radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.08), transparent 44%),
+          linear-gradient(180deg, rgba(34, 52, 104, 0.84), rgba(10, 18, 40, 0.92));
+        color: rgba(244, 248, 255, 0.96);
+        font-size: 22px;
+        font-weight: 700;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+
+      .joy-button:hover {
+        transform: translateY(-1px);
+      }
+
+      .joy-button:active,
+      .joy-button.active {
+        transform: translateY(1px) scale(0.985);
+        border-color: rgba(138, 192, 255, 0.56);
+        background:
+          radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.12), transparent 48%),
+          linear-gradient(180deg, rgba(74, 122, 255, 0.88), rgba(18, 34, 79, 0.96));
+      }
+
+      .joy-button-center {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(198, 218, 255, 0.74);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .zoom-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .zoom-button {
+        min-width: 92px;
+        min-height: 48px;
+        border-radius: 16px;
+        font-size: 16px;
+      }
+
+      .status-line {
+        margin-top: 12px;
+        min-height: 18px;
+        color: rgba(198, 214, 246, 0.78);
+        font-size: 12px;
+      }
+
+      .status-line.error {
+        color: #ff8f9f;
+      }
+
+      @media (max-width: 980px) {
+        body {
+          overflow: auto;
+        }
+
+        .app {
+          grid-template-columns: 1fr;
+          height: auto;
+        }
+
+        .viewport {
+          min-height: 68vh;
+        }
+
+        .sidebar {
+          height: auto;
+          border-left: 0;
+          border-top: 1px solid rgba(177, 204, 255, 0.12);
+          overflow: visible;
+        }
+
+        .hero-copy {
+          max-width: min(560px, calc(100% - 40px));
+          left: 20px;
+          top: 22px;
+        }
+
+        .hint-bar {
+          left: 20px;
+          right: 20px;
+          bottom: 20px;
+          display: flex;
+          justify-content: center;
+        }
+      }
+    </style>  </head>
+  <body>
+    <div class="app">
+      <section class="viewport">
+        <div id="scene"></div>
+        <div class="hero-copy">
+          <div class="eyebrow">Planet Texture Lab</div>
+          <h1>把一张纹理图<br />直接看成 3D 星球</h1>
+          <p>
+            默认已载入你给的蓝色纹理。你可以上传新图片、拖拽图片到右侧面板，或者输入远程图片地址，马上查看贴到球体后的星球效果。
+          </p>
+        </div>
+        <div class="hint-bar">右侧操纵杆可调视角和远近，点击“重置视角”可回到展示机位。</div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel texture-card">
+          <h2>当前纹理</h2>
+          <div class="preview-thumb">
+            <img id="texturePreview" src="./planet-texture-default.png" alt="当前纹理预览" />
+            <div class="preview-badge" id="textureBadge">默认纹理</div>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span>文件名</span>
+              <strong id="metaName">planet-texture-default.png</strong>
+            </div>
+            <div class="meta-item">
+              <span>尺寸</span>
+              <strong id="metaSize">读取中</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>替换贴图</h3>
+          <p>推荐使用 2:1 的横向展开纹理图，球体映射会更自然。</p>
+
+          <div class="dropzone" id="dropzone">
+            <strong>拖入图片，或点击按钮上传</strong>
+            <span>支持 PNG、JPG、WEBP。你也可以把新的星球贴图直接拖到这个区域。</span>
+            <div class="button-row">
+              <label class="file-label" for="textureFile">上传本地纹理</label>
+              <button class="secondary" id="resetTextureButton" type="button">恢复默认</button>
+            </div>
+            <input id="textureFile" type="file" accept="image/png,image/jpeg,image/webp,image/avif" />
+          </div>
+
+          <div style="height: 12px"></div>
+
+          <div class="url-row">
+            <input
+              id="textureUrl"
+              class="url-input"
+              type="url"
+              placeholder="或者贴一个远程图片 URL"
+              inputmode="url"
+            />
+            <button class="primary" id="applyUrlButton" type="button">加载</button>
+          </div>
+
+          <div id="statusLine" class="status-line">已载入默认纹理。</div>
+        </section>
+
+        <section class="panel">
+          <h3>观察参数</h3>
+          <div class="control-list">
+            <div class="control">
+              <div class="control-top">
+                <label for="rotationSpeed">自转速度</label>
+                <output id="rotationSpeedValue">0.18</output>
+              </div>
+              <input id="rotationSpeed" type="range" min="0" max="0.8" step="0.01" value="0.18" />
+            </div>
+
+            <div class="control">
+              <div class="control-top">
+                <label for="surfaceRelief">表面起伏</label>
+                <output id="surfaceReliefValue">0.10</output>
+              </div>
+              <input id="surfaceRelief" type="range" min="0" max="0.6" step="0.01" value="0.10" />
+            </div>
+
+            <div class="control">
+              <div class="control-top">
+                <label for="roughness">粗糙度</label>
+                <output id="roughnessValue">0.76</output>
+              </div>
+              <input id="roughness" type="range" min="0.1" max="1" step="0.01" value="0.76" />
+            </div>
+
+            <div class="control">
+              <div class="control-top">
+                <label for="glowStrength">大气辉光</label>
+                <output id="glowStrengthValue">0.62</output>
+              </div>
+              <input id="glowStrength" type="range" min="0" max="1.5" step="0.01" value="0.62" />
+            </div>
+
+            <div class="control">
+              <div class="control-top">
+                <label for="glowDistance">辉光距离</label>
+                <output id="glowDistanceValue">1.12</output>
+              </div>
+              <input id="glowDistance" type="range" min="0.9" max="1.6" step="0.01" value="1.12" />
+            </div>
+
+            <div class="control">
+              <div class="control-top">
+                <label for="lightStrength">主光强度</label>
+                <output id="lightStrengthValue">2.60</output>
+              </div>
+              <input id="lightStrength" type="range" min="0.2" max="5" step="0.05" value="2.60" />
+            </div>
+
+            <div class="toggle">
+              <label for="autoRotateToggle">启用自动展示旋转</label>
+              <input id="autoRotateToggle" type="checkbox" checked />
+            </div>
+          </div>
+
+          <div style="height: 14px"></div>
+
+          <div class="button-row">
+            <button class="secondary" id="resetViewButton" type="button">重置视角</button>
+            <button class="secondary" id="saveShotButton" type="button">保存截图</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>纹理修饰</h3>
+          <p>直接调整贴图本身的明暗和色彩，方便快速预览不同星球气质。</p>
+          <div class="control-list">
+            <div class="control">
+              <div class="control-top">
+                <label for="textureBrightness">亮度</label>
+                <output id="textureBrightnessValue">1.00</output>
+              </div>
+              <input id="textureBrightness" type="range" min="0.2" max="2.2" step="0.01" value="1.00" />
+            </div>
+
+            <div class="control">
+              <div class="control-top">
+                <label for="textureContrast">对比度</label>
+                <output id="textureContrastValue">1.00</output>
+              </div>
+              <input id="textureContrast" type="range" min="0.2" max="2.4" step="0.01" value="1.00" />
+            </div>
+
+            <div class="control">
+              <div class="control-top">
+                <label for="textureSaturation">饱和度</label>
+                <output id="textureSaturationValue">1.00</output>
+              </div>
+              <input id="textureSaturation" type="range" min="0" max="2.4" step="0.01" value="1.00" />
+            </div>
+
+            <div class="control">
+              <div class="control-top">
+                <label for="textureHue">色相偏移</label>
+                <output id="textureHueValue">0°</output>
+              </div>
+              <input id="textureHue" type="range" min="-180" max="180" step="1" value="0" />
+            </div>
+
+            <div class="control">
+              <div class="control-top">
+                <label for="textureExposure">曝光</label>
+                <output id="textureExposureValue">1.00</output>
+              </div>
+              <input id="textureExposure" type="range" min="0.4" max="2.4" step="0.01" value="1.00" />
+            </div>
+          </div>
+
+          <div style="height: 14px"></div>
+
+          <div class="button-row">
+            <button class="secondary" id="resetTextureAdjustmentsButton" type="button">恢复默认调色</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>视角操纵杆</h3>
+          <div class="joystick-panel">
+            <p>按住方向键可调整观察角度，缩放键可拉近或拉远星球。</p>
+            <div class="joystick-grid">
+              <span class="joy-spacer" aria-hidden="true"></span>
+              <button class="secondary joy-button" id="joyUpButton" type="button" aria-label="上仰">↑</button>
+              <span class="joy-spacer" aria-hidden="true"></span>
+              <button class="secondary joy-button" id="joyLeftButton" type="button" aria-label="向左旋转">←</button>
+              <button class="secondary joy-button joy-button-center" id="joyResetButton" type="button">归位</button>
+              <button class="secondary joy-button" id="joyRightButton" type="button" aria-label="向右旋转">→</button>
+              <span class="joy-spacer" aria-hidden="true"></span>
+              <button class="secondary joy-button" id="joyDownButton" type="button" aria-label="下压">↓</button>
+              <span class="joy-spacer" aria-hidden="true"></span>
+            </div>
+            <div class="zoom-row">
+              <button class="secondary joy-button zoom-button" id="zoomOutButton" type="button">缩远</button>
+              <button class="secondary joy-button zoom-button" id="zoomInButton" type="button">缩近</button>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <script src="./planet-texture-lab-runtime.js"></script>
+  </body>
+</html>

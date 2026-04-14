@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>星球纹理生成台</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg-0: #05070d;
+        --bg-1: #0a0f19;
+        --bg-2: #14110c;
+        --panel: rgba(13, 18, 30, 0.78);
+        --panel-strong: rgba(17, 23, 38, 0.92);
+        --line: rgba(255, 214, 145, 0.16);
+        --line-strong: rgba(255, 214, 145, 0.28);
+        --text: rgba(255, 248, 234, 0.96);
+        --muted: rgba(235, 220, 196, 0.68);
+        --gold: #ffcc73;
+        --gold-soft: #ffe4a8;
+        --shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(circle at 20% 18%, rgba(255, 183, 58, 0.11), transparent 26%),
+          radial-gradient(circle at 82% 16%, rgba(255, 232, 172, 0.07), transparent 24%),
+          radial-gradient(circle at 50% 80%, rgba(154, 103, 34, 0.14), transparent 36%),
+          linear-gradient(180deg, #05070d 0%, #090d16 35%, #020305 100%);
+        color: var(--text);
+        font-family: "SF Pro Display", "PingFang SC", "Avenir Next", sans-serif;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) 420px;
+        align-items: start;
+        min-height: 100vh;
+      }
+
+      .stage {
+        position: relative;
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        overflow: visible;
+        min-height: 100vh;
+      }
+
+      .stage::before,
+      .stage::after {
+        content: "";
+        position: absolute;
+        inset: auto;
+        pointer-events: none;
+        border-radius: 999px;
+        filter: blur(40px);
+      }
+
+      .stage::before {
+        top: 64px;
+        left: -120px;
+        width: 360px;
+        height: 360px;
+        background: radial-gradient(circle, rgba(255, 193, 78, 0.18), transparent 72%);
+      }
+
+      .stage::after {
+        right: -110px;
+        bottom: 32px;
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(circle, rgba(255, 235, 180, 0.12), transparent 70%);
+      }
+
+      .hero {
+        position: relative;
+        z-index: 2;
+        max-width: 640px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 215, 152, 0.18);
+        background: rgba(17, 13, 7, 0.42);
+        color: rgba(255, 232, 186, 0.86);
+        letter-spacing: 0.18em;
+        font-size: 12px;
+        text-transform: uppercase;
+        backdrop-filter: blur(18px);
+      }
+
+      h1 {
+        margin: 18px 0 10px;
+        font-size: clamp(42px, 5vw, 74px);
+        line-height: 0.94;
+        letter-spacing: -0.05em;
+      }
+
+      .hero p {
+        margin: 0;
+        max-width: 520px;
+        color: var(--muted);
+        line-height: 1.7;
+        font-size: 15px;
+      }
+
+      .showcase {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 760px;
+        padding: 12px 0 0;
+        pointer-events: none;
+      }
+
+      .planet-frame {
+        position: relative;
+        width: min(72vw, 920px);
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+      }
+
+      .planet-aura {
+        position: absolute;
+        inset: 5%;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 201, 96, 0.22), rgba(255, 201, 96, 0.06) 46%, transparent 72%);
+        filter: blur(18px);
+      }
+
+      .planet-shell {
+        position: relative;
+        width: 84%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 1px rgba(255, 241, 214, 0.08),
+          0 50px 100px rgba(0, 0, 0, 0.42),
+          0 0 90px rgba(255, 188, 60, 0.12);
+        overflow: hidden;
+      }
+
+      #heroSphere {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .texture-strip {
+        position: relative;
+        z-index: 2;
+        width: min(58vw, 820px);
+        margin: -96px auto 0;
+        border-radius: 24px;
+        border: 1px solid var(--line);
+        background: rgba(8, 11, 19, 0.5);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        backdrop-filter: blur(18px);
+      }
+
+      #activeTexture {
+        width: 100%;
+        aspect-ratio: 2 / 1;
+        display: block;
+        object-fit: cover;
+      }
+
+      .texture-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 14px 18px;
+        color: rgba(255, 234, 196, 0.88);
+        font-size: 13px;
+      }
+
+      .sidebar {
+        position: relative;
+        z-index: 3;
+        top: 0;
+        align-self: start;
+        padding: 20px 18px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        background:
+          linear-gradient(180deg, rgba(11, 14, 24, 0.92) 0%, rgba(8, 11, 19, 0.98) 100%);
+        border-left: 1px solid rgba(255, 218, 155, 0.1);
+        position: sticky;
+        max-height: 100vh;
+        overflow: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 215, 152, 0.32) transparent;
+      }
+
+      .sidebar::-webkit-scrollbar {
+        width: 10px;
+      }
+
+      .sidebar::-webkit-scrollbar-thumb {
+        background: rgba(255, 215, 152, 0.26);
+        border-radius: 999px;
+      }
+
+      .panel {
+        padding: 16px;
+        border-radius: 22px;
+        border: 1px solid var(--line);
+        background: linear-gradient(180deg, rgba(20, 25, 39, 0.78), rgba(12, 16, 25, 0.94));
+        box-shadow: var(--shadow);
+      }
+
+      .panel h2,
+      .panel h3 {
+        margin: 0;
+        font-size: 15px;
+      }
+
+      .panel p {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      .dropzone {
+        margin-top: 14px;
+        padding: 16px;
+        border-radius: 18px;
+        border: 1px dashed rgba(255, 214, 145, 0.28);
+        background:
+          linear-gradient(180deg, rgba(255, 191, 73, 0.08), rgba(255, 191, 73, 0.03)),
+          rgba(255, 255, 255, 0.01);
+        display: grid;
+        gap: 10px;
+      }
+
+      .dropzone.active {
+        border-color: rgba(255, 223, 159, 0.56);
+        background:
+          linear-gradient(180deg, rgba(255, 191, 73, 0.14), rgba(255, 191, 73, 0.05)),
+          rgba(255, 255, 255, 0.02);
+      }
+
+      .dropzone input {
+        display: none;
+      }
+
+      .dropzone button,
+      .button-row button,
+      .card-actions button {
+        appearance: none;
+        border: 0;
+        cursor: pointer;
+        font: inherit;
+        color: #231707;
+        background: linear-gradient(180deg, #ffe2a2, #ffbf59);
+        border-radius: 14px;
+        padding: 10px 14px;
+        font-weight: 700;
+        box-shadow: 0 12px 26px rgba(255, 184, 57, 0.2);
+      }
+
+      .dropzone button.secondary,
+      .button-row button.secondary,
+      .card-actions button.secondary {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 231, 189, 0.12);
+        box-shadow: none;
+      }
+
+      .button-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .slider-stack {
+        display: grid;
+        gap: 12px;
+        margin-top: 14px;
+      }
+
+      .slider-row {
+        display: grid;
+        gap: 8px;
+      }
+
+      .slider-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+        color: rgba(255, 234, 196, 0.85);
+      }
+
+      .slider-row input[type="range"] {
+        width: 100%;
+        accent-color: #ffca73;
+      }
+
+      .gallery {
+        display: grid;
+        gap: 12px;
+      }
+
+      .texture-card {
+        padding: 12px;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 224, 170, 0.08);
+        background: rgba(255, 255, 255, 0.02);
+        display: grid;
+        gap: 10px;
+      }
+
+      .texture-card.active {
+        border-color: rgba(255, 220, 151, 0.32);
+        background:
+          linear-gradient(180deg, rgba(255, 194, 71, 0.08), rgba(255, 194, 71, 0.02)),
+          rgba(255, 255, 255, 0.02);
+      }
+
+      .card-preview {
+        display: grid;
+        grid-template-columns: 116px minmax(0, 1fr);
+        gap: 10px;
+        align-items: center;
+      }
+
+      .mini-sphere,
+      .mini-strip {
+        display: block;
+        width: 100%;
+        border-radius: 14px;
+        background: #090d17;
+        border: 1px solid rgba(255, 231, 189, 0.08);
+      }
+
+      .mini-sphere {
+        aspect-ratio: 1;
+      }
+
+      .mini-strip {
+        aspect-ratio: 2 / 1;
+        object-fit: cover;
+      }
+
+      .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .card-head strong {
+        font-size: 13px;
+      }
+
+      .card-head span {
+        font-size: 11px;
+        color: rgba(255, 231, 190, 0.56);
+      }
+
+      .card-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .status {
+        margin-top: 12px;
+        min-height: 18px;
+        color: rgba(255, 233, 196, 0.84);
+        font-size: 12px;
+      }
+
+      .palette-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 14px;
+      }
+
+      .swatch {
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+
+      @media (max-width: 1080px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+
+        .stage {
+          min-height: auto;
+          padding-bottom: 32px;
+        }
+
+        .sidebar {
+          position: relative;
+          max-height: none;
+          border-left: 0;
+          border-top: 1px solid rgba(255, 218, 155, 0.1);
+        }
+
+        .showcase {
+          min-height: 520px;
+        }
+
+        .planet-frame {
+          width: min(92vw, 720px);
+        }
+
+        .texture-strip {
+          width: min(92vw, 720px);
+          margin-top: -56px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <section class="stage">
+        <div class="hero">
+          <div class="eyebrow">Golden Planet Texture Studio</div>
+          <h1>把银河感，揉进星球表面。</h1>
+          <p>
+            打开页面就能直接生成一组金色星球纹理。你也可以拖进参考图重新取色，然后一键下载 PNG，或者先在球体预览里挑最顺眼的那张。
+          </p>
+        </div>
+
+        <div class="showcase">
+          <div class="planet-frame">
+            <div class="planet-aura"></div>
+            <div class="planet-shell">
+              <canvas id="heroSphere" width="620" height="620" aria-label="主预览球体"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="texture-strip">
+          <img id="activeTexture" alt="当前纹理" />
+          <div class="texture-meta">
+            <span id="activeName">尚未生成</span>
+            <span>1456 × 720 PNG</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel">
+          <h2>参考图与取色</h2>
+          <p>默认会先用一套接近你那张金色银河图的配色。想更贴近参考图，就把图片拖进来重新生成。</p>
+          <div class="dropzone" id="dropzone">
+            <label for="referenceInput">拖入图片，或点击选择参考图</label>
+            <input id="referenceInput" type="file" accept="image/*" />
+            <div class="button-row">
+              <button id="pickReferenceButton" type="button">选择参考图</button>
+              <button id="resetPaletteButton" class="secondary" type="button">恢复默认取色</button>
+            </div>
+          </div>
+          <div class="palette-row" id="paletteRow" aria-label="当前调色板"></div>
+        </section>
+
+        <section class="panel">
+          <h2>生成强度</h2>
+          <p>这三个旋钮会同时影响当前这一整组纹理，偏向更璀璨、更有风暴感，或更云雾一些。</p>
+          <div class="slider-stack">
+            <label class="slider-row">
+              <div class="slider-top">
+                <span>金色浓度</span>
+                <output id="goldValue">0.68</output>
+              </div>
+              <input id="goldBias" type="range" min="0.2" max="1" step="0.01" value="0.68" />
+            </label>
+            <label class="slider-row">
+              <div class="slider-top">
+                <span>旋涡力度</span>
+                <output id="swirlValue">0.74</output>
+              </div>
+              <input id="swirlBias" type="range" min="0.2" max="1.2" step="0.01" value="0.74" />
+            </label>
+            <label class="slider-row">
+              <div class="slider-top">
+                <span>云雾厚度</span>
+                <output id="cloudValue">0.62</output>
+              </div>
+              <input id="cloudBias" type="range" min="0.2" max="1.2" step="0.01" value="0.62" />
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="generateButton" type="button">生成一组纹理</button>
+            <button id="shuffleButton" class="secondary" type="button">再来一组</button>
+          </div>
+          <div class="button-row">
+            <button id="downloadActiveButton" type="button">下载当前</button>
+            <button id="downloadAllButton" class="secondary" type="button">全部下载</button>
+          </div>
+          <div class="status" id="statusLine">准备好了，点击生成即可。</div>
+        </section>
+
+        <section class="panel">
+          <h3>本轮结果</h3>
+          <p>每张卡片都能直接设为主预览，或者单独下载 PNG。</p>
+          <div class="gallery" id="gallery"></div>
+        </section>
+      </aside>
+    </div>
+
+    <script>
+      const TEXTURE_WIDTH = 1456;
+      const TEXTURE_HEIGHT = 720;
+      const DEFAULT_PALETTE = [
+        [18, 22, 34],
+        [83, 53, 18],
+        [164, 112, 34],
+        [230, 182, 63],
+        [255, 240, 191]
+      ];
+
+      const VARIANTS = [
+        { slug: "golden-aurora", title: "Golden Aurora", bandCount: 10, plumeCount: 7, stormCount: 4, curve: 0.9, glow: 0.95, seedOffset: 11 },
+        { slug: "amber-storm", title: "Amber Storm", bandCount: 13, plumeCount: 9, stormCount: 8, curve: 1.16, glow: 0.8, seedOffset: 37 },
+        { slug: "solar-tide", title: "Solar Tide", bandCount: 8, plumeCount: 6, stormCount: 4, curve: 0.62, glow: 1.08, seedOffset: 73 },
+        { slug: "ivory-flare", title: "Ivory Flare", bandCount: 10, plumeCount: 8, stormCount: 5, curve: 0.88, glow: 1.14, seedOffset: 109 },
+        { slug: "royal-sun", title: "Royal Sun", bandCount: 11, plumeCount: 7, stormCount: 6, curve: 1.02, glow: 0.92, seedOffset: 157 }
+      ];
+
+      const state = {
+        palette: DEFAULT_PALETTE.map((color) => color.slice()),
+        textures: [],
+        activeIndex: 0,
+        batchSeed: 4100
+      };
+
+      const gallery = document.getElementById("gallery");
+      const activeTexture = document.getElementById("activeTexture");
+      const activeName = document.getElementById("activeName");
+      const statusLine = document.getElementById("statusLine");
+      const paletteRow = document.getElementById("paletteRow");
+      const heroSphere = document.getElementById("heroSphere");
+      const heroSphereCtx = heroSphere.getContext("2d");
+
+      const goldBias = document.getElementById("goldBias");
+      const swirlBias = document.getElementById("swirlBias");
+      const cloudBias = document.getElementById("cloudBias");
+      const goldValue = document.getElementById("goldValue");
+      const swirlValue = document.getElementById("swirlValue");
+      const cloudValue = document.getElementById("cloudValue");
+      const referenceInput = document.getElementById("referenceInput");
+      const dropzone = document.getElementById("dropzone");
+
+      function seededRandom(seed) {
+        let value = seed >>> 0;
+        return function next() {
+          value = (value * 1664525 + 1013904223) >>> 0;
+          return value / 4294967296;
+        };
+      }
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function mixColor(a, b, amount) {
+        return [
+          Math.round(a[0] + (b[0] - a[0]) * amount),
+          Math.round(a[1] + (b[1] - a[1]) * amount),
+          Math.round(a[2] + (b[2] - a[2]) * amount)
+        ];
+      }
+
+      function rgba(color, alpha) {
+        return `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${alpha})`;
+      }
+
+      function updateSliderOutputs() {
+        goldValue.value = Number(goldBias.value).toFixed(2);
+        swirlValue.value = Number(swirlBias.value).toFixed(2);
+        cloudValue.value = Number(cloudBias.value).toFixed(2);
+      }
+
+      function renderPaletteRow() {
+        paletteRow.innerHTML = "";
+        state.palette.forEach((color) => {
+          const swatch = document.createElement("div");
+          swatch.className = "swatch";
+          swatch.style.background = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+          paletteRow.appendChild(swatch);
+        });
+      }
+
+      function paletteFromImage(image) {
+        const tempCanvas = document.createElement("canvas");
+        const width = 180;
+        const height = Math.max(80, Math.round((image.height / image.width) * width));
+        tempCanvas.width = width;
+        tempCanvas.height = height;
+        const ctx = tempCanvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(image, 0, 0, width, height);
+        const { data } = ctx.getImageData(0, 0, width, height);
+        const samples = [];
+
+        for (let y = 0; y < height; y += 3) {
+          for (let x = 0; x < width; x += 3) {
+            const index = (y * width + x) * 4;
+            const r = data[index];
+            const g = data[index + 1];
+            const b = data[index + 2];
+            const luminance = r * 0.2126 + g * 0.7152 + b * 0.0722;
+            if (luminance < 12) continue;
+            samples.push({ color: [r, g, b], luminance, warmth: r - b });
+          }
+        }
+
+        if (!samples.length) return DEFAULT_PALETTE.map((color) => color.slice());
+
+        samples.sort((a, b) => a.luminance - b.luminance);
+        const picks = [0.06, 0.22, 0.46, 0.72, 0.9].map((ratio) => {
+          const item = samples[Math.min(samples.length - 1, Math.floor(samples.length * ratio))];
+          return item.color.slice();
+        });
+
+        const warmBoost = [255, 200, 104];
+        return picks.map((color, index) => {
+          const mix = 0.12 + index * 0.08;
+          return mixColor(color, warmBoost, mix);
+        });
+      }
+
+      function tunedPalette(basePalette, variant) {
+        const goldMix = Number(goldBias.value);
+        const accent = [
+          Math.round(255),
+          Math.round(190 + goldMix * 40),
+          Math.round(86 + goldMix * 70)
+        ];
+
+        const palette = basePalette.map((color, index) => {
+          const amount = clamp(goldMix * (0.15 + index * 0.08), 0, 0.72);
+          return mixColor(color, accent, amount);
+        });
+
+        palette[0] = mixColor(palette[0], [12, 16, 30], 0.5);
+        palette[4] = mixColor(palette[4], [255, 245, 215], 0.36 + variant.glow * 0.08);
+        return palette;
+      }
+
+      function makeCurvePoints(width, height, rng, amplitudeScale, curveBias) {
+        const points = [];
+        const segmentCount = 7;
+        const baseY = height * (0.2 + rng() * 0.6);
+        const wave = (height * 0.08 + rng() * height * 0.1) * amplitudeScale;
+
+        for (let index = -1; index <= segmentCount + 1; index += 1) {
+          const progress = index / segmentCount;
+          const x = progress * width;
+          const y =
+            baseY +
+            Math.sin(progress * Math.PI * (1.3 + rng() * 2.4) + rng() * Math.PI * 2) * wave * curveBias +
+            Math.cos(progress * Math.PI * (2.6 + rng() * 2.2) + rng() * Math.PI * 2) * wave * 0.35;
+          points.push([x, y]);
+        }
+        return points;
+      }
+
+      function strokeWrappedBand(ctx, width, points, lineWidth, strokeStyle, alpha, blur, composite) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.globalCompositeOperation = composite;
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.filter = `blur(${blur}px)`;
+
+        for (const offset of [-width, 0, width]) {
+          ctx.beginPath();
+          points.forEach((point, index) => {
+            const x = point[0] + offset;
+            const y = point[1];
+            if (index === 0) {
+              ctx.moveTo(x, y);
+            } else {
+              const prev = points[index - 1];
+              const midX = (prev[0] + x - offset) / 2 + offset;
+              const midY = (prev[1] + y) / 2;
+              ctx.quadraticCurveTo(prev[0] + offset, prev[1], midX, midY);
+            }
+          });
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function paintTexture(canvas, variant, seed) {
+        const width = canvas.width;
+        const height = canvas.height;
+        const ctx = canvas.getContext("2d");
+        const rng = seededRandom(seed);
+        const palette = tunedPalette(state.palette, variant);
+        const swirlStrength = Number(swirlBias.value);
+        const cloudStrength = Number(cloudBias.value);
+
+        ctx.clearRect(0, 0, width, height);
+
+        const baseGradient = ctx.createLinearGradient(0, 0, 0, height);
+        baseGradient.addColorStop(0, rgba(mixColor(palette[0], palette[1], 0.25), 1));
+        baseGradient.addColorStop(0.46, rgba(palette[1], 1));
+        baseGradient.addColorStop(1, rgba(mixColor(palette[0], palette[2], 0.18), 1));
+        ctx.fillStyle = baseGradient;
+        ctx.fillRect(0, 0, width, height);
+
+        const glow = ctx.createRadialGradient(width * 0.52, height * 0.44, width * 0.04, width * 0.52, height * 0.44, width * 0.5);
+        glow.addColorStop(0, rgba(palette[4], 0.32 * variant.glow));
+        glow.addColorStop(0.36, rgba(palette[3], 0.14 * variant.glow));
+        glow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, width, height);
+
+        const bandTotal = Math.round(variant.bandCount * (0.85 + cloudStrength * 0.35));
+        for (let index = 0; index < bandTotal; index += 1) {
+          const points = makeCurvePoints(width, height, rng, 0.7 + rng() * 0.9, variant.curve * (0.7 + swirlStrength * 0.5));
+          const colorA = palette[2 + (index % 3)];
+          const colorB = palette[1 + (index % 4)];
+          const gradient = ctx.createLinearGradient(0, 0, width, 0);
+          gradient.addColorStop(0, rgba(colorA, 0.0));
+          gradient.addColorStop(0.22, rgba(colorA, 0.36 + rng() * 0.12));
+          gradient.addColorStop(0.5, rgba(mixColor(colorA, colorB, 0.5), 0.6 + rng() * 0.1));
+          gradient.addColorStop(0.78, rgba(colorB, 0.32 + rng() * 0.12));
+          gradient.addColorStop(1, rgba(colorB, 0.0));
+          strokeWrappedBand(
+            ctx,
+            width,
+            points,
+            height * (0.028 + rng() * 0.07) * (0.9 + cloudStrength * 0.25),
+            gradient,
+            0.3 + rng() * 0.36,
+            10 + rng() * 30,
+            index % 2 === 0 ? "screen" : "lighter"
+          );
+        }
+
+        for (let index = 0; index < variant.plumeCount; index += 1) {
+          const plumeX = rng() * width;
+          const plumeY = height * (0.18 + rng() * 0.64);
+          const plumeW = width * (0.1 + rng() * 0.22);
+          const plumeH = height * (0.08 + rng() * 0.16);
+
+          for (const offset of [-width, 0, width]) {
+            const gradient = ctx.createRadialGradient(plumeX + offset, plumeY, 0, plumeX + offset, plumeY, plumeW);
+            gradient.addColorStop(0, rgba(palette[4], 0.18 + rng() * 0.16));
+            gradient.addColorStop(0.36, rgba(palette[3], 0.12 + rng() * 0.08));
+            gradient.addColorStop(1, "rgba(0,0,0,0)");
+
+            ctx.save();
+            ctx.translate(plumeX + offset, plumeY);
+            ctx.rotate((rng() - 0.5) * 1.1 * variant.curve);
+            ctx.scale(1, plumeH / plumeW);
+            ctx.fillStyle = gradient;
+            ctx.globalCompositeOperation = "screen";
+            ctx.fillRect(-plumeW, -plumeW, plumeW * 2, plumeW * 2);
+            ctx.restore();
+          }
+        }
+
+        for (let index = 0; index < variant.stormCount; index += 1) {
+          const x = rng() * width;
+          const y = height * (0.18 + rng() * 0.64);
+          const radius = width * (0.03 + rng() * 0.07);
+          const ringColor = palette[3 + (index % 2)];
+          const coreColor = mixColor(palette[1], palette[4], 0.2);
+
+          for (const offset of [-width, 0, width]) {
+            const storm = ctx.createRadialGradient(x + offset, y, 0, x + offset, y, radius);
+            storm.addColorStop(0, rgba(coreColor, 0.0));
+            storm.addColorStop(0.35, rgba(ringColor, 0.24 + rng() * 0.16));
+            storm.addColorStop(0.7, rgba(mixColor(ringColor, palette[2], 0.5), 0.15));
+            storm.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = storm;
+            ctx.globalCompositeOperation = "lighter";
+            ctx.fillRect(x + offset - radius, y - radius, radius * 2, radius * 2);
+          }
+        }
+
+        ctx.globalCompositeOperation = "source-over";
+        const imageData = ctx.getImageData(0, 0, width, height);
+        const { data } = imageData;
+        const grainAmount = 12 + cloudStrength * 16;
+        const stripeStrength = 0.08 + swirlStrength * 0.08;
+
+        for (let y = 0; y < height; y += 1) {
+          const lat = Math.abs(y / height - 0.5) * 2;
+          const equatorBoost = 1 - lat;
+          for (let x = 0; x < width; x += 1) {
+            const index = (y * width + x) * 4;
+            const noise = (rng() - 0.5) * grainAmount;
+            const stripe = Math.sin((x / width) * Math.PI * (4 + variant.curve * 2) + y * 0.018 * (1 + swirlStrength)) * 255 * stripeStrength;
+            const brightness = equatorBoost * 12 * variant.glow;
+            data[index] = clamp(data[index] + noise + stripe * 0.7 + brightness, 0, 255);
+            data[index + 1] = clamp(data[index + 1] + noise * 0.9 + stripe * 0.46 + brightness, 0, 255);
+            data[index + 2] = clamp(data[index + 2] + noise * 0.35 + stripe * 0.18, 0, 255);
+
+            if (rng() > 0.9974) {
+              const twinkle = 40 + rng() * 90;
+              data[index] = clamp(data[index] + twinkle, 0, 255);
+              data[index + 1] = clamp(data[index + 1] + twinkle * 0.8, 0, 255);
+              data[index + 2] = clamp(data[index + 2] + twinkle * 0.28, 0, 255);
+            }
+          }
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+        return palette;
+      }
+
+      function drawSphereFromCanvas(sourceCanvas, targetCanvas) {
+        const width = targetCanvas.width;
+        const height = targetCanvas.height;
+        const ctx = targetCanvas.getContext("2d");
+        const textureCtx = sourceCanvas.getContext("2d");
+        const texture = textureCtx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
+        const texturePixels = texture.data;
+        const out = ctx.createImageData(width, height);
+        const radius = Math.min(width, height) * 0.38;
+        const cx = width / 2;
+        const cy = height / 2;
+
+        for (let y = 0; y < height; y += 1) {
+          for (let x = 0; x < width; x += 1) {
+            const dx = (x - cx) / radius;
+            const dy = (y - cy) / radius;
+            const rr = dx * dx + dy * dy;
+            const outIndex = (y * width + x) * 4;
+
+            if (rr > 1) {
+              out.data[outIndex] = 7;
+              out.data[outIndex + 1] = 10;
+              out.data[outIndex + 2] = 18;
+              out.data[outIndex + 3] = 0;
+              continue;
+            }
+
+            const dz = Math.sqrt(1 - rr);
+            const lon = (Math.atan2(dx, dz) / (Math.PI * 2) + 0.5) % 1;
+            const lat = Math.asin(clamp(dy, -1, 1)) / Math.PI + 0.5;
+            const tx = Math.floor(lon * (sourceCanvas.width - 1));
+            const ty = Math.floor(lat * (sourceCanvas.height - 1));
+            const texIndex = (ty * sourceCanvas.width + tx) * 4;
+
+            const light = clamp(dx * -0.56 + dy * -0.24 + dz * 0.84, 0, 1);
+            const rim = Math.pow(clamp(1 - dz, 0, 1), 1.7);
+            const shade = 0.34 + light * 0.86;
+
+            out.data[outIndex] = clamp(texturePixels[texIndex] * shade + 255 * rim * 0.26, 0, 255);
+            out.data[outIndex + 1] = clamp(texturePixels[texIndex + 1] * shade + 228 * rim * 0.18, 0, 255);
+            out.data[outIndex + 2] = clamp(texturePixels[texIndex + 2] * shade + 120 * rim * 0.06, 0, 255);
+            out.data[outIndex + 3] = 255;
+          }
+        }
+
+        ctx.clearRect(0, 0, width, height);
+        const halo = ctx.createRadialGradient(cx, cy, radius * 0.82, cx, cy, radius * 1.56);
+        halo.addColorStop(0, "rgba(255, 196, 87, 0.32)");
+        halo.addColorStop(0.45, "rgba(255, 196, 87, 0.08)");
+        halo.addColorStop(1, "rgba(255, 196, 87, 0)");
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, width, height);
+        ctx.putImageData(out, 0, 0);
+      }
+
+      function setActiveTexture(index) {
+        state.activeIndex = index;
+        const item = state.textures[index];
+        if (!item) return;
+
+        activeTexture.src = item.textureCanvas.toDataURL("image/png");
+        activeName.textContent = item.title;
+        drawSphereFromCanvas(item.textureCanvas, heroSphere);
+
+        [...gallery.children].forEach((card, cardIndex) => {
+          card.classList.toggle("active", cardIndex === index);
+        });
+      }
+
+      function downloadCanvas(canvas, filename) {
+        const link = document.createElement("a");
+        link.href = canvas.toDataURL("image/png");
+        link.download = filename;
+        link.click();
+      }
+
+      function renderGallery() {
+        gallery.innerHTML = "";
+
+        state.textures.forEach((item, index) => {
+          const card = document.createElement("article");
+          card.className = `texture-card${index === state.activeIndex ? " active" : ""}`;
+
+          const head = document.createElement("div");
+          head.className = "card-head";
+          head.innerHTML = `<strong>${item.title}</strong><span>${item.slug}</span>`;
+
+          const preview = document.createElement("div");
+          preview.className = "card-preview";
+
+          const sphereCanvas = document.createElement("canvas");
+          sphereCanvas.width = 180;
+          sphereCanvas.height = 180;
+          sphereCanvas.className = "mini-sphere";
+          drawSphereFromCanvas(item.textureCanvas, sphereCanvas);
+
+          const textureImg = document.createElement("img");
+          textureImg.className = "mini-strip";
+          textureImg.src = item.textureCanvas.toDataURL("image/png");
+          textureImg.alt = item.title;
+
+          preview.appendChild(sphereCanvas);
+          preview.appendChild(textureImg);
+
+          const actions = document.createElement("div");
+          actions.className = "card-actions";
+
+          const useButton = document.createElement("button");
+          useButton.textContent = "设为主预览";
+          useButton.addEventListener("click", () => setActiveTexture(index));
+
+          const saveButton = document.createElement("button");
+          saveButton.textContent = "下载 PNG";
+          saveButton.className = "secondary";
+          saveButton.addEventListener("click", () => downloadCanvas(item.textureCanvas, `${item.slug}.png`));
+
+          actions.appendChild(useButton);
+          actions.appendChild(saveButton);
+
+          card.appendChild(head);
+          card.appendChild(preview);
+          card.appendChild(actions);
+
+          gallery.appendChild(card);
+        });
+      }
+
+      async function generateBatch() {
+        updateSliderOutputs();
+        statusLine.textContent = "正在生成纹理，请稍等…";
+        state.textures = [];
+
+        for (let index = 0; index < VARIANTS.length; index += 1) {
+          const variant = VARIANTS[index];
+          const textureCanvas = document.createElement("canvas");
+          textureCanvas.width = TEXTURE_WIDTH;
+          textureCanvas.height = TEXTURE_HEIGHT;
+          paintTexture(textureCanvas, variant, state.batchSeed + variant.seedOffset);
+
+          state.textures.push({
+            ...variant,
+            textureCanvas
+          });
+
+          statusLine.textContent = `正在生成 ${variant.title}…`;
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
+
+        renderGallery();
+        setActiveTexture(0);
+        statusLine.textContent = "这一组已经生成好了，可以直接下载。";
+      }
+
+      function pickReferenceFile(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          statusLine.textContent = "这不是图片文件，换一张参考图试试。";
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          const image = new Image();
+          image.onload = async () => {
+            state.palette = paletteFromImage(image);
+            renderPaletteRow();
+            statusLine.textContent = "已重新取色，正在按新参考图生成纹理…";
+            state.batchSeed += 97;
+            await generateBatch();
+          };
+          image.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      document.getElementById("pickReferenceButton").addEventListener("click", () => referenceInput.click());
+      referenceInput.addEventListener("change", (event) => pickReferenceFile(event.target.files?.[0]));
+
+      document.getElementById("resetPaletteButton").addEventListener("click", async () => {
+        state.palette = DEFAULT_PALETTE.map((color) => color.slice());
+        renderPaletteRow();
+        state.batchSeed += 41;
+        statusLine.textContent = "已恢复默认金色调色板。";
+        await generateBatch();
+      });
+
+      document.getElementById("generateButton").addEventListener("click", async () => {
+        state.batchSeed += 59;
+        await generateBatch();
+      });
+
+      document.getElementById("shuffleButton").addEventListener("click", async () => {
+        state.batchSeed += 131;
+        await generateBatch();
+      });
+
+      document.getElementById("downloadActiveButton").addEventListener("click", () => {
+        const item = state.textures[state.activeIndex];
+        if (!item) return;
+        downloadCanvas(item.textureCanvas, `${item.slug}.png`);
+      });
+
+      document.getElementById("downloadAllButton").addEventListener("click", () => {
+        state.textures.forEach((item, index) => {
+          window.setTimeout(() => {
+            downloadCanvas(item.textureCanvas, `${item.slug}.png`);
+          }, index * 180);
+        });
+      });
+
+      [goldBias, swirlBias, cloudBias].forEach((input) => {
+        input.addEventListener("input", updateSliderOutputs);
+      });
+
+      [goldBias, swirlBias, cloudBias].forEach((input) => {
+        input.addEventListener("change", async () => {
+          state.batchSeed += 17;
+          await generateBatch();
+        });
+      });
+
+      ["dragenter", "dragover"].forEach((eventName) => {
+        dropzone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          dropzone.classList.add("active");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((eventName) => {
+        dropzone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          dropzone.classList.remove("active");
+        });
+      });
+
+      dropzone.addEventListener("drop", (event) => {
+        pickReferenceFile(event.dataTransfer?.files?.[0]);
+      });
+
+      renderPaletteRow();
+      updateSliderOutputs();
+      generateBatch();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Figma Pixel-Match Preview</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #d9d9de;
+        font-family: "PingFang SC", "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      .screen {
+        position: relative;
+        width: 375px;
+        height: 812px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .overlay {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 375px;
+        height: 61px;
+        background: rgba(20, 21, 26, 0.6);
+      }
+      .sheet {
+        position: absolute;
+        left: 0;
+        top: 52px;
+        width: 375px;
+        height: 760px;
+        overflow: hidden;
+        border-radius: 12px 12px 0 0;
+        background: #f5f5f9;
+      }
+      .sheet-grad {
+        position: absolute;
+        left: 0;
+        top: 50px;
+        width: 375px;
+        height: 710px;
+        background: linear-gradient(177.42deg, rgba(245, 245, 249, 0.2) 24.27%, #f5f5f9 57.98%);
+      }
+      .sheet-top-shape {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 375px;
+        height: 161px;
+        object-fit: cover;
+        pointer-events: none;
+      }
+      .sheet-notch {
+        position: absolute;
+        left: 213px;
+        top: 355px;
+        width: 26.739px;
+        height: 50px;
+        object-fit: cover;
+        pointer-events: none;
+      }
+      .status { position: absolute; inset: 0 auto auto 0; width: 375px; height: 44px; }
+      .status img { position: absolute; display: block; }
+      .time {
+        position: absolute;
+        left: 21px;
+        top: 13px;
+        width: 54px;
+        font: 600 15px/normal "SF Pro Text", sans-serif;
+        color: #14151a;
+      }
+
+      .back {
+        position: absolute;
+        left: 12px;
+        top: 75px;
+        width: 16px;
+        height: 16px;
+      }
+      .logo-title {
+        position: absolute;
+        left: 56px;
+        top: 74px;
+        width: 83px;
+        height: 20px;
+        object-fit: contain;
+      }
+      .dw-logo {
+        position: absolute;
+        left: 32px;
+        top: 73px;
+        width: 20px;
+        height: 20px;
+      }
+      .dw-logo-union {
+        position: absolute;
+        left: 34.7px;
+        top: 78.9px;
+        width: 14.6px;
+        height: 8.2px;
+        object-fit: contain;
+        pointer-events: none;
+      }
+      .share-top {
+        position: absolute;
+        left: 343px;
+        top: 72px;
+        width: 20px;
+        height: 20px;
+      }
+
+      .card-top {
+        position: absolute;
+        left: 12px;
+        top: 111px;
+        width: 351px;
+        height: 169px;
+        border: 1px solid rgba(255, 255, 255, 0.34);
+        border-radius: 6px 6px 0 0;
+        background: #fff;
+        box-shadow: -2.715px -2.047px 2.4px -8px rgba(185, 194, 195, 0.1);
+        padding: 10px;
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: 70px 251px;
+        column-gap: 10px;
+        align-items: center;
+      }
+      .summary-image {
+        width: 70px;
+        height: 70px;
+        border-radius: 1.85px;
+        border: 0.5px solid #f1f1f5;
+        overflow: hidden;
+      }
+      .summary-image img { width: 67px; height: 67px; object-fit: cover; margin-left: -1px; margin-top: 1px; }
+      .summary-name {
+        width: 195px;
+        font-size: 12px;
+        line-height: 17px;
+        font-weight: 600;
+        color: #14151a;
+      }
+      .summary-sub {
+        font-size: 12px;
+        line-height: 17px;
+        font-weight: 300;
+        color: #14151a;
+        margin-top: 2px;
+      }
+      .price-line { display: flex; align-items: baseline; gap: 4px; margin-top: 8px; }
+      .price-line .label { font-size: 12px; line-height: 17px; font-weight: 500; }
+      .price-line .yen { font: 700 12px/16px "Helvetica Neue", sans-serif; }
+      .price-line .num { font: 700 18px/20px "Helvetica Neue", sans-serif; }
+      .price-line .save { font-size: 12px; line-height: 17px; color: #aab; }
+
+      .thumbs {
+        position: absolute;
+        left: 10px;
+        top: 92px;
+        width: 331px;
+        height: 67px;
+        display: flex;
+        gap: 10px;
+      }
+      .thumb {
+        width: 50px;
+        height: 67px;
+        border: 1px solid #f1f1f5;
+        border-radius: 2px;
+        display: grid;
+        grid-template-rows: 44px 14px;
+        justify-items: center;
+        align-content: start;
+      }
+      .thumb.sel { border: 0.5px solid #2b2c3c; }
+      .thumb img {
+        width: 40px;
+        height: 40px;
+        object-fit: contain;
+        object-position: center;
+        margin-top: 6px;
+      }
+      .thumb.hl img {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        object-position: center 22%;
+      }
+      .thumb p { margin: 2px 0 0; font-size: 10px; line-height: 12px; font-weight: 300; color: #14151a; }
+      .switch { margin-left: auto; width: 56px; display: flex; align-items: center; justify-content: flex-end; font-size: 12px; color: #7f7f8e; }
+
+      .tips {
+        position: absolute;
+        left: 12px;
+        top: 280px;
+        width: 351px;
+        height: 36px;
+        background: #fff;
+        border: 0.5px solid #f1f1f5;
+        border-radius: 0 0 6px 6px;
+        padding-left: 10px;
+        padding-right: 10px;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 11px;
+        color: #14151a;
+        white-space: nowrap;
+      }
+      .tips strong {
+        font-size: 12px;
+        font-weight: 700;
+        font-family: "PingFang SC", sans-serif;
+        letter-spacing: 0.1px;
+      }
+      .tips-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+      }
+      .tips i {
+        display: inline-flex;
+        width: 10px;
+        height: 10px;
+      }
+      .tips i img {
+        width: 10px;
+        height: 10px;
+        display: block;
+      }
+
+      .seller-head-row {
+        position: absolute;
+        left: 12px;
+        top: 328px;
+        width: 351px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        color: #7f7f8e;
+      }
+      .tabs { display: flex; align-items: center; gap: 10px; }
+      .tabs .active { color: #14151a; font-weight: 500; }
+
+      .seller-card {
+        position: absolute;
+        left: 12px;
+        width: 351px;
+        background: #fff;
+        border-radius: 6px;
+        padding: 10px;
+      }
+      .seller1 { top: 359px; height: 192px; }
+      .seller2 { top: 559px; height: 174px; }
+
+      .sline {
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .sleft { display: flex; align-items: center; gap: 4px; min-width: 0; }
+      .avatar {
+        width: 20px;
+        height: 20px;
+        border-radius: 20px;
+        object-fit: cover;
+      }
+      .sname { font-size: 12px; line-height: 16px; font-weight: 500; color: #14151a; white-space: nowrap; }
+      .tag {
+        border: 0.5px solid #e6e6eb;
+        border-radius: 1px;
+        padding: 0 3px;
+        height: 14px;
+        display: inline-flex;
+        align-items: center;
+        font-size: 10px;
+        color: #7f7f8e;
+        white-space: nowrap;
+      }
+      .meta {
+        font-size: 10px;
+        line-height: 12px;
+        color: #14151a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 170px;
+      }
+      .share14 { width: 14px; height: 14px; flex: 0 0 auto; }
+
+      .goods-row {
+        margin-top: 6px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        column-gap: 8px;
+      }
+      .good {
+        border: 0.8px solid #f1f1f5;
+        border-radius: 2px;
+        padding: 4px 4px 8px;
+        text-align: center;
+      }
+      .good.sel { border-color: #14151a; }
+      .good img {
+        width: 54px;
+        height: 54px;
+        object-fit: contain;
+        object-position: center;
+        background: #fff;
+      }
+      .good.hl img {
+        object-fit: cover;
+        object-position: center 20%;
+      }
+      .gname {
+        margin-top: 0;
+        font-size: 10px;
+        line-height: 10px;
+        color: #7f7f8e;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .gprice {
+        margin-top: 4px;
+        font: 700 12px/12px "Helvetica Neue", sans-serif;
+        color: #14151a;
+      }
+      .gnote {
+        margin-top: 4px;
+        font-size: 10px;
+        line-height: 10px;
+        color: #aab;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .more {
+        position: absolute;
+        left: 143px;
+        top: 169px;
+        font-size: 11px;
+        color: #aab;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .more-arrow {
+        width: 8px;
+        height: 8px;
+        display: inline-block;
+        transform: rotate(90deg) translateY(-0.5px);
+      }
+
+      .cta-wrap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 34px;
+        height: 65px;
+        background: #fff;
+      }
+      .cta {
+        position: absolute;
+        left: 10px;
+        top: 11px;
+        width: 355px;
+        height: 44px;
+        background: #01c2c3;
+        border-radius: 2px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .cta .p { font: 700 18px/18px "Helvetica Neue", sans-serif; letter-spacing: 1px; }
+      .cta .t { font-size: 13px; line-height: 11px; letter-spacing: 1px; }
+
+      .home-indicator {
+        position: absolute;
+        left: 121px;
+        bottom: 9px;
+        width: 134px;
+        height: 5px;
+        border-radius: 100px;
+        background: #14151a;
+      }
+
+      @media (max-width: 410px) {
+        body { background: #fff; }
+        .screen { width: 100vw; height: 100vh; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="screen">
+      <div class="overlay"></div>
+      <div class="sheet">
+        <div class="sheet-grad"></div>
+        <img class="sheet-top-shape" src="https://www.figma.com/api/mcp/asset/7f2cb65e-4559-4296-97c0-9f3cabe3cb96" alt="" />
+        <img class="sheet-notch" src="https://www.figma.com/api/mcp/asset/4f3209a1-0bd0-48e4-8911-5bd9f67f18bf" alt="" />
+      </div>
+
+      <div class="status">
+        <img style="right:14.34px;top:17.33px;width:24.328px;height:11.333px" src="https://www.figma.com/api/mcp/asset/4bc1af21-9ce6-4de3-9276-7aedf37a84ad" alt="" />
+        <img style="right:43.67px;top:17.33px;width:15.333px;height:11.333px" src="https://www.figma.com/api/mcp/asset/ea96621e-977d-4464-8ca5-f05be11ec599" alt="" />
+        <img style="right:64px;top:17.33px;width:17px;height:11.333px" src="https://www.figma.com/api/mcp/asset/e1320f50-b573-481c-ad68-a9f3961cc954" alt="" />
+        <div class="time">9:41</div>
+      </div>
+
+      <img class="back" src="https://www.figma.com/api/mcp/asset/08a67e66-60f1-4201-81e8-36b33856aa46" alt="back" />
+      <img class="dw-logo" src="https://www.figma.com/api/mcp/asset/b87061b3-3851-488e-afc6-838ebd847b07" alt="" />
+      <img class="dw-logo-union" src="https://www.figma.com/api/mcp/asset/6d00ac8d-eda8-475b-a3ac-b79a6b99d7ad" alt="" />
+      <img class="logo-title" src="https://www.figma.com/api/mcp/asset/4761d67a-5f4d-4fd0-b91d-8f0ab16b55e1" alt="官方改地址" />
+      <img class="share-top" src="https://www.figma.com/api/mcp/asset/f2f491b4-4e8e-4549-874c-94e73c2f32c9" alt="share" />
+
+      <section class="card-top">
+        <div class="summary">
+          <div class="summary-image">
+            <img src="https://www.figma.com/api/mcp/asset/7340a310-d91a-49a0-a2c6-beb89d3c26cf" alt="" />
+          </div>
+          <div>
+            <div class="summary-name">炽愿吉星</div>
+            <div class="summary-sub">崩坏3</div>
+            <div class="price-line">
+              <span class="label">最低价</span>
+              <span class="yen">¥</span>
+              <span class="num">1319</span>
+              <span class="save">省¥56</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="thumbs">
+          <div class="thumb sel"><img src="https://www.figma.com/api/mcp/asset/7340a310-d91a-49a0-a2c6-beb89d3c26cf" alt="" /><p>¥1319</p></div>
+          <div class="thumb hl"><img src="https://www.figma.com/api/mcp/asset/2ba6638e-1eae-4f3b-8fd9-f8c034c8b1da" alt="" /><p>¥1299</p></div>
+          <div class="thumb hl"><img src="https://www.figma.com/api/mcp/asset/2ba6638e-1eae-4f3b-8fd9-f8c034c8b1da" alt="" /><p>¥1199</p></div>
+          <div class="thumb hl"><img src="https://www.figma.com/api/mcp/asset/2ba6638e-1eae-4f3b-8fd9-f8c034c8b1da" alt="" /><p>¥999</p></div>
+          <div class="thumb hl"><img src="https://www.figma.com/api/mcp/asset/2ba6638e-1eae-4f3b-8fd9-f8c034c8b1da" alt="" /><p>¥999</p></div>
+          <div class="switch">切换 <span style="font-size:12px">›</span></div>
+        </div>
+      </section>
+
+      <div class="tips">
+        <img class="tips-bg" src="https://www.figma.com/api/mcp/asset/3317a8b4-b5ea-4ef5-863d-0760af12d049" alt="" />
+        <strong style="position:relative">TIPS:</strong>
+        <span style="position:relative;display:inline-flex;align-items:center;gap:1px"><i><img src="https://www.figma.com/api/mcp/asset/dc462f88-2293-43d6-a131-3a24477ce460" alt="" /></i>得物选款下单</span>
+        <img style="position:relative;width:5px;height:8px" src="https://www.figma.com/api/mcp/asset/053ecd72-9d9c-4a37-bdb2-bc68ccafb6ef" alt="" />
+        <span style="position:relative;display:inline-flex;align-items:center;gap:1px"><i><img src="https://www.figma.com/api/mcp/asset/332fa355-dc94-4c2b-8b6e-c495809497e5" alt="" /></i>填写地址供卖家修改</span>
+        <img style="position:relative;width:5px;height:8px" src="https://www.figma.com/api/mcp/asset/053ecd72-9d9c-4a37-bdb2-bc68ccafb6ef" alt="" />
+        <span style="position:relative;display:inline-flex;align-items:center;gap:1px"><i><img src="https://www.figma.com/api/mcp/asset/940c14aa-0c62-490b-8851-2d833461d6c3" alt="" /></i>官方发货<i><img src="https://www.figma.com/api/mcp/asset/d4911411-d705-4325-80ba-025b996c64ce" alt="" /></i></span>
+      </div>
+
+      <div class="seller-head-row">
+        <span>卖家列表</span>
+        <div class="tabs"><span class="active">价格</span><span>|</span><span>销量</span><span>|</span><span>发货速度</span></div>
+      </div>
+
+      <section class="seller-card seller1">
+        <div class="sline">
+          <div class="sleft">
+            <img class="avatar" src="https://www.figma.com/api/mcp/asset/c1a7ca89-7e58-4c47-8846-aeb682e69935" alt="" />
+            <span class="sname">蛋包洋芋</span>
+            <span class="tag">已实名</span>
+            <span class="meta">180天卖出8单·好评率100%·12小时内发货</span>
+          </div>
+          <img class="share14" src="https://www.figma.com/api/mcp/asset/e9614502-36c5-480a-a197-325b10ffc142" alt="" />
+        </div>
+        <div class="goods-row">
+          <div class="good"><img src="https://www.figma.com/api/mcp/asset/7340a310-d91a-49a0-a2c6-beb89d3c26cf" alt="" /><div class="gname">炽愿吉星</div><div class="gprice">¥1319</div><div class="gnote">现货</div></div>
+          <div class="good hl"><img src="https://www.figma.com/api/mcp/asset/2ba6638e-1eae-4f3b-8fd9-f8c034c8b1da" alt="" /><div class="gname">琪亚娜·夜邀</div><div class="gprice">¥1419</div><div class="gnote">官方3.8发货</div></div>
+          <div class="good hl sel"><img src="https://www.figma.com/api/mcp/asset/2ba6638e-1eae-4f3b-8fd9-f8c034c8b1da" alt="" /><div class="gname">泉之精灵</div><div class="gprice">¥1419</div><div class="gnote">官方27.1.1发货</div></div>
+          <div class="good"><img src="https://www.figma.com/api/mcp/asset/b941d397-64e3-4521-b3a1-a025745d8f92" alt="" /><div class="gname">泉之祈灵</div><div class="gprice">¥1599</div><div class="gnote">官方27.12.31发货</div></div>
+        </div>
+        <div class="more">更多商品 <img class="more-arrow" src="https://www.figma.com/api/mcp/asset/4ea5244a-aa39-4f97-9dce-8b374317861e" alt="" /></div>
+      </section>
+
+      <section class="seller-card seller2">
+        <div class="sline">
+          <div class="sleft">
+            <img class="avatar" src="https://www.figma.com/api/mcp/asset/13531e7b-70dd-4f42-a86f-a1b80c427d44" alt="" />
+            <span class="sname">Mimo</span>
+            <span class="meta" style="max-width:220px">180天卖出3单·好评率100%·12小时内发货</span>
+          </div>
+          <img class="share14" src="https://www.figma.com/api/mcp/asset/e9614502-36c5-480a-a197-325b10ffc142" alt="" />
+        </div>
+        <div class="goods-row">
+          <div class="good"><img src="https://www.figma.com/api/mcp/asset/7340a310-d91a-49a0-a2c6-beb89d3c26cf" alt="" /><div class="gname">炽愿吉星</div><div class="gprice">¥1319</div><div class="gnote">现货</div></div>
+          <div class="good hl"><img src="https://www.figma.com/api/mcp/asset/2ba6638e-1eae-4f3b-8fd9-f8c034c8b1da" alt="" /><div class="gname">琪亚娜·夜邀</div><div class="gprice">¥1419</div><div class="gnote">官方4.18发货</div></div>
+          <div class="good hl"><img src="https://www.figma.com/api/mcp/asset/2ba6638e-1eae-4f3b-8fd9-f8c034c8b1da" alt="" /><div class="gname">琪亚娜·夜邀</div><div class="gprice">¥1779</div><div class="gnote">官方3.8发货</div></div>
+          <div class="good" style="opacity:0"><img src="https://www.figma.com/api/mcp/asset/d5e7e697-172e-431d-bc1d-64551c125d66" alt="" /><div class="gname">占位</div><div class="gprice">¥1419</div><div class="gnote">占位</div></div>
+        </div>
+      </section>
+
+      <div class="cta-wrap"><div class="cta"><span class="p">¥1419</span><span class="t">提交订单，官方预售2027.1.1发货</span></div></div>
+      <div class="home-indicator"></div>
+    </div>
+  </body>
+</html>

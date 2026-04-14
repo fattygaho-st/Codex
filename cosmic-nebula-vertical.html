@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gemini 级：液态星球爆炸特效</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --shell-bg: #030008;
+            --shell-glow: rgba(138, 43, 226, 0.22);
+            --hud: rgba(255, 255, 255, 0.66);
+            --loading: rgba(255, 255, 255, 0.88);
+            --hint-bg: rgba(9, 9, 18, 0.72);
+            --hint-border: rgba(255, 255, 255, 0.12);
+            --hint-text: rgba(234, 241, 255, 0.82);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 50% 18%, rgba(96, 59, 210, 0.28), rgba(0, 0, 0, 0) 34%),
+                radial-gradient(circle at 50% 120%, rgba(18, 60, 140, 0.18), rgba(0, 0, 0, 0) 40%),
+                #000;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #phone-shell {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            max-width: 430px;
+            max-height: 932px;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 50% 16%, rgba(103, 76, 255, 0.14), rgba(0, 0, 0, 0) 26%),
+                radial-gradient(circle at 50% 74%, rgba(63, 145, 255, 0.12), rgba(0, 0, 0, 0) 30%),
+                linear-gradient(180deg, #06020d 0%, var(--shell-bg) 45%, #010105 100%);
+            box-shadow:
+                0 0 60px var(--shell-glow),
+                inset 0 0 30px rgba(255, 255, 255, 0.03);
+        }
+
+        #canvas-container,
+        #effect-canvas,
+        #bg-layer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        #bg-layer {
+            background:
+                radial-gradient(circle at 50% 16%, rgba(245, 164, 255, 0.06), rgba(0, 0, 0, 0) 18%),
+                radial-gradient(circle at 50% 52%, rgba(122, 92, 255, 0.10), rgba(0, 0, 0, 0) 24%),
+                radial-gradient(circle at 50% 78%, rgba(55, 102, 255, 0.08), rgba(0, 0, 0, 0) 22%);
+            filter: saturate(1.18);
+        }
+
+        #vignette {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at center, rgba(0, 0, 0, 0) 44%, rgba(4, 2, 12, 0.12) 66%, rgba(0, 0, 0, 0.62) 100%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(0, 0, 0, 0) 12%, rgba(0, 0, 0, 0) 82%, rgba(0, 0, 0, 0.26) 100%);
+            mix-blend-mode: screen;
+        }
+
+        #hud {
+            position: absolute;
+            top: 50px;
+            width: 100%;
+            text-align: center;
+            color: var(--hud);
+            font-size: 11px;
+            letter-spacing: 5px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        #loading {
+            position: absolute;
+            top: 50%;
+            width: 100%;
+            text-align: center;
+            color: var(--loading);
+            font-size: 14px;
+            letter-spacing: 2px;
+            transform: translateY(-50%);
+            transition: opacity 0.45s ease;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        #hint {
+            position: absolute;
+            left: 50%;
+            bottom: 28px;
+            transform: translateX(-50%);
+            min-width: 188px;
+            padding: 10px 14px;
+            border: 1px solid var(--hint-border);
+            border-radius: 999px;
+            background: var(--hint-bg);
+            color: var(--hint-text);
+            font-size: 11px;
+            letter-spacing: 1.8px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.28);
+            z-index: 3;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="phone-shell">
+        <div id="bg-layer"></div>
+        <div id="loading">正在凝聚能量...</div>
+        <div id="hud">NEBULA PLANET // EXPLOSION</div>
+        <div id="canvas-container">
+            <canvas id="effect-canvas" aria-label="液态星球爆炸特效"></canvas>
+        </div>
+        <div id="vignette"></div>
+        <div id="hint">SELF-CONTAINED CANVAS FX</div>
+    </div>
+
+    <script>
+        (() => {
+            const shell = document.getElementById("phone-shell");
+            const canvas = document.getElementById("effect-canvas");
+            const loading = document.getElementById("loading");
+            const hint = document.getElementById("hint");
+            const ctx = canvas.getContext("2d", { alpha: true });
+
+            if (!ctx) {
+                loading.textContent = "当前环境不支持 Canvas 2D";
+                return;
+            }
+
+            const DPR_CAP = 2;
+            const CAMERA_DISTANCE = 720;
+            const CYCLE_SECONDS = 6;
+            const EXPLOSION_HOLD = 0.08;
+            const BASE_ROTATION_SPEED = 0.00018;
+            const STAR_COUNT = 160;
+            const stars = [];
+            const particles = [];
+            const microParticles = [];
+            let sprite;
+            let microSprite;
+            let haloSprite;
+            let width = 0;
+            let height = 0;
+            let centerX = 0;
+            let centerY = 0;
+            let radius = 0;
+            let dpr = 1;
+            const lowPower = window.innerWidth < 420 || navigator.hardwareConcurrency <= 4;
+            const particleCount = lowPower ? 6800 : 11200;
+            const microParticleCount = lowPower ? 2600 : 4800;
+
+            function clamp(value, min, max) {
+                return Math.min(max, Math.max(min, value));
+            }
+
+            function easeInOut(value) {
+                return value * value * (3 - 2 * value);
+            }
+
+            function mix(a, b, t) {
+                return a + (b - a) * t;
+            }
+
+            function projectPoint(x, y, z) {
+                const scale = CAMERA_DISTANCE / (CAMERA_DISTANCE - z);
+                return {
+                    x: centerX + x * scale,
+                    y: centerY + y * scale,
+                    scale
+                };
+            }
+
+            function createSprite(size, stops) {
+                const spriteCanvas = document.createElement("canvas");
+                spriteCanvas.width = size;
+                spriteCanvas.height = size;
+                const spriteCtx = spriteCanvas.getContext("2d");
+                const gradient = spriteCtx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+                for (const [offset, color] of stops) {
+                    gradient.addColorStop(offset, color);
+                }
+                spriteCtx.fillStyle = gradient;
+                spriteCtx.fillRect(0, 0, size, size);
+                return spriteCanvas;
+            }
+
+            function resetCanvas() {
+                width = shell.clientWidth;
+                height = shell.clientHeight;
+                centerX = width * 0.5;
+                centerY = height * 0.54;
+                radius = Math.min(width, height) * 0.205;
+                dpr = clamp(window.devicePixelRatio || 1, 1, DPR_CAP);
+
+                canvas.width = Math.round(width * dpr);
+                canvas.height = Math.round(height * dpr);
+                canvas.style.width = width + "px";
+                canvas.style.height = height + "px";
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                sprite = createSprite(72, [
+                    [0, "rgba(255,255,255,1)"],
+                    [0.08, "rgba(255,244,254,0.96)"],
+                    [0.2, "rgba(255,188,246,0.46)"],
+                    [0.42, "rgba(104,92,255,0.10)"],
+                    [1, "rgba(0,0,0,0)"]
+                ]);
+                microSprite = createSprite(48, [
+                    [0, "rgba(255,255,255,0.98)"],
+                    [0.06, "rgba(255,246,255,0.94)"],
+                    [0.16, "rgba(242,189,255,0.28)"],
+                    [0.34, "rgba(110,108,255,0.05)"],
+                    [1, "rgba(0,0,0,0)"]
+                ]);
+                haloSprite = createSprite(320, [
+                    [0, "rgba(255,176,248,0.16)"],
+                    [0.24, "rgba(120,94,255,0.08)"],
+                    [0.58, "rgba(52,66,255,0.03)"],
+                    [1, "rgba(0,0,0,0)"]
+                ]);
+
+                stars.length = 0;
+                for (let i = 0; i < STAR_COUNT; i++) {
+                    stars.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        alpha: 0.22 + Math.random() * 0.58,
+                        size: 0.6 + Math.random() * 1.6,
+                        drift: 0.3 + Math.random() * 0.9,
+                        twinkle: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            function createParticle(isMicro = false) {
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(Math.random() * 2 - 1);
+                const shellDepth = (isMicro ? 0.62 : 0.72) + Math.random() * (isMicro ? 0.48 : 0.34);
+                const shellRadius = radius * shellDepth;
+
+                const px = shellRadius * Math.sin(phi) * Math.cos(theta);
+                const py = shellRadius * Math.sin(phi) * Math.sin(theta);
+                const pz = shellRadius * Math.cos(phi);
+
+                const explodeRadius = radius * ((isMicro ? 5.8 : 5) + Math.random() * (isMicro ? 8.4 : 7.5));
+                const spreadX = (Math.random() - 0.5) * radius * (isMicro ? 1.35 : 1.8);
+                const spreadY = (Math.random() - 0.5) * radius * (isMicro ? 5.4 : 4.6);
+                const spreadZ = (Math.random() - 0.5) * radius * (isMicro ? 1.2 : 1.7);
+
+                return {
+                    px,
+                    py,
+                    pz,
+                    tx: px / shellRadius * explodeRadius + spreadX,
+                    ty: py / shellRadius * explodeRadius + spreadY,
+                    tz: pz / shellRadius * explodeRadius + spreadZ,
+                    size: isMicro ? 0.24 + Math.random() * 0.62 : 0.42 + Math.random() * 1.24,
+                    alpha: isMicro ? 0.05 + Math.random() * 0.16 : 0.11 + Math.random() * 0.34,
+                    isMicro,
+                    random: Math.random() * Math.PI * 2,
+                    drift: 0.5 + Math.random() * 1.5
+                };
+            }
+
+            function buildParticles() {
+                particles.length = 0;
+                microParticles.length = 0;
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push(createParticle(false));
+                }
+                for (let i = 0; i < microParticleCount; i++) {
+                    microParticles.push(createParticle(true));
+                }
+            }
+
+            function renderBackground(timeSeconds, pulse) {
+                ctx.clearRect(0, 0, width, height);
+
+                const spaceGradient = ctx.createLinearGradient(0, 0, 0, height);
+                spaceGradient.addColorStop(0, "#07020d");
+                spaceGradient.addColorStop(0.42, "#04020a");
+                spaceGradient.addColorStop(1, "#010104");
+                ctx.fillStyle = spaceGradient;
+                ctx.fillRect(0, 0, width, height);
+
+                const nebulaGlow = ctx.createRadialGradient(centerX, centerY - radius * 1.8, 0, centerX, centerY - radius * 1.8, width * 0.7);
+                nebulaGlow.addColorStop(0, "rgba(180, 108, 255, 0.12)");
+                nebulaGlow.addColorStop(0.44, "rgba(72, 82, 255, 0.08)");
+                nebulaGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+                ctx.fillStyle = nebulaGlow;
+                ctx.fillRect(0, 0, width, height);
+
+                for (const star of stars) {
+                    const twinkle = 0.55 + Math.sin(timeSeconds * star.drift + star.twinkle) * 0.45;
+                    ctx.fillStyle = `rgba(255,255,255,${star.alpha * twinkle})`;
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.globalCompositeOperation = "screen";
+                ctx.globalAlpha = 0.58;
+                const haloSize = radius * (2.9 + pulse * 1.15);
+                ctx.drawImage(
+                    haloSprite,
+                    centerX - haloSize / 2,
+                    centerY - haloSize / 2,
+                    haloSize,
+                    haloSize
+                );
+                ctx.globalAlpha = 1;
+                ctx.globalCompositeOperation = "source-over";
+            }
+
+            function drawPlanetCore(timeSeconds, progress, pulse) {
+                const coreRadius = radius * (1.07 + pulse * 0.09);
+                const coreGlow = ctx.createRadialGradient(centerX, centerY, radius * 0.08, centerX, centerY, coreRadius * 1.25);
+                coreGlow.addColorStop(0, `rgba(255, 220, 252, ${0.24 + (1 - progress) * 0.2})`);
+                coreGlow.addColorStop(0.24, `rgba(231, 120, 255, ${0.16 + (1 - progress) * 0.24})`);
+                coreGlow.addColorStop(0.58, `rgba(115, 86, 255, ${0.13 + (1 - progress) * 0.16})`);
+                coreGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+                ctx.fillStyle = coreGlow;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, coreRadius * 1.25, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.globalAlpha = 0.42 + (1 - progress) * 0.18;
+                ctx.globalCompositeOperation = "screen";
+
+                const sheenOffset = Math.sin(timeSeconds * 0.9) * radius * 0.05;
+                const liquidCore = ctx.createRadialGradient(
+                    centerX - radius * 0.14,
+                    centerY - radius * 0.22 + sheenOffset,
+                    radius * 0.08,
+                    centerX,
+                    centerY,
+                    coreRadius
+                );
+                liquidCore.addColorStop(0, "rgba(255,255,255,0.34)");
+                liquidCore.addColorStop(0.22, "rgba(255,174,246,0.22)");
+                liquidCore.addColorStop(0.54, "rgba(109,96,255,0.15)");
+                liquidCore.addColorStop(1, "rgba(0,0,0,0)");
+                ctx.fillStyle = liquidCore;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, coreRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.globalCompositeOperation = "source-over";
+                ctx.globalAlpha = 1;
+            }
+
+            function renderParticleLayer(layer, timeSeconds, drivenProgress, cosY, sinY, cosX, sinX, spriteCanvas, sizeMultiplier, burstBoost, alphaBoost) {
+                for (let i = 0; i < layer.length; i++) {
+                    const particle = layer[i];
+                    const breathe = Math.sin(timeSeconds * (3.8 + particle.drift) + particle.random) * radius * (particle.isMicro ? 0.011 : 0.018);
+                    const swirl = drivenProgress * (particle.isMicro ? 1.6 : 1.2 + particle.drift * 0.32);
+                    const swirlCos = Math.cos(swirl + particle.random * 0.7 + timeSeconds * (particle.isMicro ? 1.14 : 0.9));
+                    const swirlSin = Math.sin(swirl + particle.random * 0.7 + timeSeconds * (particle.isMicro ? 1.14 : 0.9));
+
+                    let x = mix(particle.px, particle.tx, drivenProgress);
+                    let y = mix(particle.py, particle.ty, drivenProgress);
+                    let z = mix(particle.pz, particle.tz, drivenProgress);
+
+                    const warpedX = x * swirlCos - z * swirlSin;
+                    const warpedZ = x * swirlSin + z * swirlCos;
+                    x = mix(x, warpedX, drivenProgress);
+                    z = mix(z, warpedZ, drivenProgress);
+
+                    if (drivenProgress < 0.18) {
+                        const n = 1 - drivenProgress / 0.18;
+                        x += (particle.px / radius) * breathe * n;
+                        y += (particle.py / radius) * breathe * n;
+                        z += (particle.pz / radius) * breathe * n;
+                    }
+
+                    const rotY = x * cosY - z * sinY;
+                    const rotZ = x * sinY + z * cosY;
+                    const rotY2 = y * cosX - rotZ * sinX;
+                    const rotZ2 = y * sinX + rotZ * cosX;
+                    const projected = projectPoint(rotY, rotY2, rotZ2);
+                    const size = particle.size * projected.scale * (1 + drivenProgress * burstBoost);
+                    const alpha = particle.alpha * alphaBoost * clamp(0.26 + projected.scale * 0.4, particle.isMicro ? 0.06 : 0.14, particle.isMicro ? 0.34 : 0.74);
+                    const drawSize = size * sizeMultiplier;
+
+                    if (
+                        projected.x < -drawSize ||
+                        projected.x > width + drawSize ||
+                        projected.y < -drawSize ||
+                        projected.y > height + drawSize
+                    ) {
+                        continue;
+                    }
+
+                    ctx.globalAlpha = alpha;
+                    ctx.drawImage(
+                        spriteCanvas,
+                        projected.x - drawSize / 2,
+                        projected.y - drawSize / 2,
+                        drawSize,
+                        drawSize
+                    );
+                }
+            }
+
+            function renderFrame(now) {
+                const timeSeconds = now * 0.001;
+                const cycle = (timeSeconds % CYCLE_SECONDS) / CYCLE_SECONDS;
+                const phase = cycle < 0.5 ? cycle * 2 : (1 - cycle) * 2;
+                const progress = cycle < 0.5
+                    ? easeInOut(clamp(phase / (1 - EXPLOSION_HOLD), 0, 1))
+                    : easeInOut(clamp(phase / (1 - EXPLOSION_HOLD), 0, 1));
+                const exploding = cycle < 0.5;
+                const drivenProgress = exploding ? progress : 1 - progress;
+                const pulse = 0.5 + Math.sin(timeSeconds * 2.6) * 0.5;
+
+                renderBackground(timeSeconds, pulse);
+                drawPlanetCore(timeSeconds, drivenProgress, pulse);
+
+                const globalRot = timeSeconds * BASE_ROTATION_SPEED * 1000;
+                const cosY = Math.cos(globalRot);
+                const sinY = Math.sin(globalRot);
+                const cosX = Math.cos(globalRot * 0.45);
+                const sinX = Math.sin(globalRot * 0.45);
+
+                ctx.globalCompositeOperation = "lighter";
+
+                renderParticleLayer(microParticles, timeSeconds, drivenProgress, cosY, sinY, cosX, sinX, microSprite, 6.3, 0.34, 0.88);
+                renderParticleLayer(particles, timeSeconds, drivenProgress, cosY, sinY, cosX, sinX, sprite, 8.4, 0.56, 1);
+
+                ctx.globalAlpha = 1;
+                ctx.globalCompositeOperation = "source-over";
+
+                hint.style.opacity = String(0.72 - drivenProgress * 0.26);
+                if (loading.style.opacity !== "0") {
+                    loading.style.opacity = "0";
+                }
+
+                requestAnimationFrame(renderFrame);
+            }
+
+            resetCanvas();
+            buildParticles();
+            requestAnimationFrame(renderFrame);
+
+            window.addEventListener("resize", () => {
+                resetCanvas();
+                buildParticles();
+            });
+        })();
+    </script>
+</body>
+</html>

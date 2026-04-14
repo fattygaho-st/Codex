@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>商家入口 - 极简专业版</title>
+    <style>
+      :root {
+        --bg: #f5f5f9;
+        --panel: #fff;
+        --text-primary: #14151a;
+        --text-secondary: #7f7f8e;
+        --text-tertiary: #aaaabb;
+        --line: #f1f1f5;
+        --brand: #01c2c3;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #d8d8de;
+        font-family: "PingFang SC", "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      .screen {
+        width: 375px;
+        height: 812px;
+        background: var(--bg);
+        position: relative;
+        overflow: hidden;
+      }
+      .header {
+        height: 96px;
+        padding: 18px 18px 0;
+        color: #fff;
+        background: linear-gradient(180deg, #4e525a 0%, #3f434b 100%);
+      }
+      .time { font: 600 32px/32px "SF Pro Text", sans-serif; opacity: .95; }
+      .panel {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 92px;
+        bottom: 0;
+        background: var(--panel);
+        border-radius: 16px 16px 0 0;
+        padding: 18px 16px 0;
+      }
+      .section-title {
+        margin: 0 0 10px;
+        font: 400 18px/26px "PingFang SC", sans-serif;
+        color: var(--text-secondary);
+      }
+      .merchant-card {
+        width: 100%;
+        border: 1px solid #14151a;
+        border-radius: 4px;
+        background: #fff;
+        padding: 14px 14px 12px;
+      }
+      .merchant-price-row {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .price-main {
+        font: 700 40px/40px "Helvetica Neue Condensed Bold", "Arial Narrow", "Helvetica Neue", sans-serif;
+        letter-spacing: .8px;
+        color: var(--text-primary);
+      }
+      .price-sub {
+        font: 400 17px/24px "PingFang SC", sans-serif;
+        color: var(--text-primary);
+      }
+      .price-deposit {
+        font: 300 18px/26px "PingFang SC", sans-serif;
+        color: var(--text-tertiary);
+        text-decoration: line-through;
+      }
+      .merchant-info-row {
+        display: flex;
+        align-items: center;
+        min-height: 22px;
+        gap: 6px;
+      }
+      .merchant-name {
+        font: 500 16px/22px "PingFang SC", sans-serif;
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+      .merchant-divider { color: var(--text-tertiary); }
+      .merchant-tags {
+        flex: 1;
+        min-width: 0;
+        font: 300 14px/20px "PingFang SC", sans-serif;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .entry-inline {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+      }
+      .entry-link {
+        border: 0;
+        background: transparent;
+        padding: 0;
+        margin: 0;
+        color: var(--text-secondary);
+        font: 400 11px/16px "PingFang SC", sans-serif;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        cursor: pointer;
+      }
+      .entry-link:hover { color: #596074; }
+      .entry-inline .split {
+        margin: 0 5px;
+        color: #d0d1da;
+        font-size: 10px;
+      }
+      .arrow {
+        width: 6px;
+        height: 6px;
+        border-top: 1px solid var(--text-tertiary);
+        border-right: 1px solid var(--text-tertiary);
+        transform: rotate(45deg);
+      }
+      .cta {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 54px;
+        height: 54px;
+        border-radius: 2px;
+        background: var(--brand);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font: 500 22px/22px "Helvetica Neue Condensed Bold", "Arial Narrow", sans-serif;
+      }
+      .home {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 9px;
+        width: 134px;
+        height: 5px;
+        border-radius: 100px;
+        background: #000;
+      }
+      .mask {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .2s ease-out;
+      }
+      .mask.open { opacity: 1; pointer-events: auto; }
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 66%;
+        background: #fff;
+        border-radius: 14px 14px 0 0;
+        transform: translateY(100%);
+        transition: transform .2s ease-out;
+        padding: 14px 16px 20px;
+      }
+      .sheet.open { transform: translateY(0); }
+      .handle {
+        width: 44px;
+        height: 4px;
+        border-radius: 999px;
+        background: #d9d9df;
+        margin: 2px auto 10px;
+      }
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .sheet-title {
+        margin: 0;
+        font: 600 18px/24px "PingFang SC", sans-serif;
+        color: var(--text-primary);
+      }
+      .close {
+        border: 0;
+        background: transparent;
+        color: #8d8fa0;
+        font-size: 22px;
+        cursor: pointer;
+      }
+      .sheet-sub {
+        margin: 8px 0 12px;
+        font: 400 12px/18px "PingFang SC", sans-serif;
+        color: var(--text-secondary);
+      }
+      .list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid var(--line);
+      }
+      .list li {
+        height: 52px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .left {
+        font: 500 15px/20px "PingFang SC", sans-serif;
+        color: var(--text-primary);
+      }
+      .right {
+        border: 0;
+        background: transparent;
+        color: var(--text-secondary);
+        font: 400 13px/18px "PingFang SC", sans-serif;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .foot {
+        margin: 12px 0 0;
+        font: 400 12px/18px "PingFang SC", sans-serif;
+        color: var(--text-tertiary);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="screen">
+      <div class="header"><div class="time">9:41</div></div>
+      <div class="panel">
+        <h3 class="section-title">商家</h3>
+        <div class="merchant-card">
+          <div class="merchant-price-row">
+            <span class="price-main">¥228</span>
+            <span class="price-sub">¥7.6/天</span>
+            <span class="price-deposit">押金¥2136</span>
+          </div>
+          <div class="merchant-info-row">
+            <span class="merchant-name">兰拓租赁</span>
+            <span class="merchant-divider">|</span>
+            <span class="merchant-tags">小商免赔、晚到必赔、极速取消</span>
+            <span class="entry-inline">
+              <button class="entry-link" id="openGuarantee" type="button">保障 <i class="arrow"></i></button>
+              <span class="split">|</span>
+              <button class="entry-link" id="openQualification" type="button">资质 <i class="arrow"></i></button>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="cta">¥228 ｜ 去免押</div>
+      <div class="home"></div>
+
+      <div class="mask" id="mask"></div>
+      <section class="sheet" id="sheet">
+        <div class="handle"></div>
+        <div class="sheet-head">
+          <h4 class="sheet-title" id="title">商家资质</h4>
+          <button class="close" id="close" type="button">×</button>
+        </div>
+        <p class="sheet-sub" id="sub">平台已核验，以下信息仅用于交易保障</p>
+        <ul class="list" id="list"></ul>
+        <p class="foot" id="foot">资质由平台定期复核，更新时间：2026.03</p>
+      </section>
+    </div>
+
+    <script>
+      const DATA = {
+        guarantee: {
+          title: "商家保障",
+          sub: "以下保障由商家承诺并受平台规则约束",
+          foot: "保障规则可能因订单类型不同而调整",
+          items: [
+            { l: "小商免赔", r: "规则说明", c: true },
+            { l: "晚到必赔", r: "规则说明", c: true },
+            { l: "极速取消", r: "规则说明", c: true },
+            { l: "保障生效范围", r: "查看", c: true }
+          ]
+        },
+        qualification: {
+          title: "商家资质",
+          sub: "平台已核验，以下信息仅用于交易保障",
+          foot: "资质由平台定期复核，更新时间：2026.03",
+          items: [
+            { l: "营业执照", r: "查看", c: true },
+            { l: "平台商家认证", r: "已认证", c: false },
+            { l: "租赁服务承诺", r: "查看", c: true },
+            { l: "押金/免押说明", r: "查看", c: true }
+          ]
+        }
+      };
+
+      const mask = document.getElementById("mask");
+      const sheet = document.getElementById("sheet");
+      const title = document.getElementById("title");
+      const sub = document.getElementById("sub");
+      const list = document.getElementById("list");
+      const foot = document.getElementById("foot");
+      const openGuarantee = document.getElementById("openGuarantee");
+      const openQualification = document.getElementById("openQualification");
+      const close = document.getElementById("close");
+
+      function render(mode) {
+        const d = DATA[mode];
+        title.textContent = d.title;
+        sub.textContent = d.sub;
+        foot.textContent = d.foot;
+        list.innerHTML = d.items.map(function (i) {
+          if (i.c) return '<li><span class="left">' + i.l + '</span><button class="right" type="button">' + i.r + ' <i class="arrow"></i></button></li>';
+          return '<li><span class="left">' + i.l + '</span><span class="right">' + i.r + '</span></li>';
+        }).join("");
+      }
+      function open(mode) {
+        render(mode);
+        mask.classList.add("open");
+        sheet.classList.add("open");
+      }
+      function hide() {
+        mask.classList.remove("open");
+        sheet.classList.remove("open");
+      }
+      openGuarantee.addEventListener("click", function () { open("guarantee"); });
+      openQualification.addEventListener("click", function () { open("qualification"); });
+      close.addEventListener("click", hide);
+      mask.addEventListener("click", hide);
+    </script>
+  </body>
+</html>

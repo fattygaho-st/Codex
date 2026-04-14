@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>稳定态星球参数可视化</title>
+  <style>
+    :root {
+      --bg: #0a0d14;
+      --panel: rgba(14, 20, 33, 0.92);
+      --panel-border: rgba(157, 179, 255, 0.16);
+      --muted: rgba(225, 233, 255, 0.6);
+      --text: #eef4ff;
+      --accent: #7ee3ff;
+      --accent-2: #9a8cff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 20% 18%, rgba(0, 182, 220, 0.18), transparent 24%),
+        radial-gradient(circle at 78% 22%, rgba(153, 108, 255, 0.14), transparent 28%),
+        linear-gradient(180deg, #05070c 0%, #07111c 48%, #05070c 100%);
+      color: var(--text);
+      font-family: "SF Pro Display", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      padding: 24px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 380px minmax(620px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 22px;
+      box-shadow:
+        0 16px 50px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(18px);
+    }
+
+    .controls {
+      padding: 22px 18px 18px;
+      position: sticky;
+      top: 24px;
+    }
+
+    .title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin: 0 0 6px;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .group {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .group h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(211, 227, 255, 0.84);
+    }
+
+    .group-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      margin: 0 0 12px;
+    }
+
+    .control {
+      margin-bottom: 14px;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+
+    .control-label {
+      color: rgba(237, 244, 255, 0.92);
+    }
+
+    .control-value {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #7ee3ff;
+    }
+
+    .swatches {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .swatch {
+      flex: 1;
+      min-width: 0;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .swatch-chip {
+      width: 100%;
+      height: 28px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+
+    .preview {
+      padding: 20px;
+      min-height: calc(100vh - 48px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .preview::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 24% 24%, rgba(0, 201, 255, 0.08), transparent 22%),
+        radial-gradient(circle at 76% 18%, rgba(154, 140, 255, 0.07), transparent 18%),
+        radial-gradient(circle at 48% 78%, rgba(73, 103, 255, 0.06), transparent 20%);
+      pointer-events: none;
+    }
+
+    .preview-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      position: relative;
+      z-index: 2;
+      margin-bottom: 14px;
+    }
+
+    .preview-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .preview-subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .mode-toggle {
+      display: inline-flex;
+      gap: 8px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mode-toggle button {
+      border: 0;
+      background: transparent;
+      color: rgba(226, 236, 255, 0.72);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-toggle button.active {
+      background: linear-gradient(90deg, rgba(126, 227, 255, 0.16), rgba(154, 140, 255, 0.16));
+      color: #fff;
+    }
+
+    .phone {
+      width: 375px;
+      height: 812px;
+      margin: 12px auto 0;
+      border-radius: 34px;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(10, 80, 90, 0.22), transparent 34%),
+        radial-gradient(circle at 50% 90%, rgba(79, 168, 255, 0.16), transparent 26%),
+        linear-gradient(180deg, #030408 0%, #030408 45%, #04060c 100%);
+      box-shadow:
+        0 32px 90px rgba(0, 0, 0, 0.46),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    .phone::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.025), transparent 24%),
+        linear-gradient(180deg, transparent 0%, rgba(19, 32, 55, 0.1) 72%, rgba(0, 0, 0, 0.3) 100%);
+      pointer-events: none;
+    }
+
+    .phone::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 86px;
+      height: 156px;
+      background:
+        radial-gradient(ellipse at center, rgba(111, 222, 255, 0.34) 0%, rgba(111, 222, 255, 0.14) 34%, rgba(111, 222, 255, 0) 72%),
+        linear-gradient(180deg, rgba(119, 201, 255, 0) 0%, rgba(100, 188, 255, 0.08) 42%, rgba(84, 157, 255, 0.18) 100%);
+      filter: blur(18px);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .stars {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,0.95) 0 1px, transparent 1.2px),
+        radial-gradient(circle, rgba(156,208,255,0.9) 0 1.3px, transparent 1.5px),
+        radial-gradient(circle, rgba(255,255,255,0.55) 0 0.8px, transparent 1px);
+      background-size: 110px 110px, 180px 180px, 72px 72px;
+      background-position: 0 0, 26px 22px, 14px 16px;
+      opacity: 0.5;
+      filter: drop-shadow(0 0 5px rgba(180, 220, 255, 0.15));
+    }
+
+    .planet-wrap {
+      position: absolute;
+      left: 50%;
+      top: 66%;
+      width: 920px;
+      height: 920px;
+      transform: translate(-50%, -50%) scale(var(--preview-scale, 0.56));
+      transform-origin: center center;
+      pointer-events: none;
+    }
+
+    .ring-dust,
+    .ring-main,
+    .trail,
+    .glow,
+    .planet {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .ring-dust {
+      width: calc(var(--mist-size) * 1px);
+      height: calc(var(--mist-size) * 0.46px);
+      border-radius: 50%;
+      opacity: calc(var(--mist-opacity) / 100);
+      background:
+        radial-gradient(circle at 50% 50%, transparent 29%, rgba(255,255,255,0.16) 29.4%, rgba(255,255,255,0.05) 52%, transparent 74%),
+        radial-gradient(circle, rgba(255,255,255,0.9) 0 0.9px, transparent 1.1px),
+        radial-gradient(circle, color-mix(in srgb, var(--orbit-color) 88%, white 12%) 0 1.15px, transparent 1.35px);
+      background-size: 100% 100%, 10px 10px, 14px 14px;
+      background-position: center;
+      filter: blur(0.15px);
+      transform: translate(-50%, -50%) rotate(var(--orbit-tilt));
+      mix-blend-mode: screen;
+    }
+
+    .ring-main {
+      width: calc(var(--ring-size) * 1px);
+      height: calc(var(--ring-size) * 0.34px);
+      border-radius: 50%;
+      border: calc(var(--ring-thickness) * 1px) solid rgba(255, 250, 240, 0.92);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.25),
+        0 0 18px color-mix(in srgb, var(--orbit-color) 64%, white 36%);
+      opacity: 0.9;
+      transform: translate(-50%, -50%) rotate(var(--orbit-tilt));
+      background: transparent;
+    }
+
+    .trail {
+      width: calc(var(--trail-size) * 1px);
+      height: calc(var(--trail-size) * 0.9px);
+      border-radius: 50%;
+      border: 1px solid rgba(255, 248, 236, 0.72);
+      opacity: 0.72;
+      transform: translate(-50%, -50%) rotate(var(--trail-tilt));
+    }
+
+    .trail.t2 {
+      width: calc(var(--trail-size) * 0.78px);
+      height: calc(var(--trail-size) * 1.15px);
+      opacity: 0.48;
+      transform: translate(-50%, -50%) rotate(calc(var(--trail-tilt) * -0.8));
+    }
+
+    .glow {
+      width: calc(var(--planet-size) * 1.18px);
+      height: calc(var(--planet-size) * 1.18px);
+      border-radius: 50%;
+      background: radial-gradient(circle, color-mix(in srgb, var(--planet-color) 72%, white 28%) 0%, color-mix(in srgb, var(--planet-color) 28%, transparent 72%) 46%, transparent 74%);
+      opacity: calc(var(--glow-opacity) / 100);
+      filter: blur(18px);
+    }
+
+    .planet {
+      width: calc(var(--planet-size) * 1px);
+      height: calc(var(--planet-size) * 1px);
+      border-radius: 50%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 32% 24%, rgba(255,255,255,0.55), transparent 36%),
+        radial-gradient(circle at 68% 68%, rgba(0,0,0,0.28), transparent 42%),
+        repeating-linear-gradient(180deg,
+          color-mix(in srgb, var(--planet-color) 90%, white 10%) 0 18px,
+          color-mix(in srgb, var(--planet-color) 72%, white 28%) 18px 34px,
+          color-mix(in srgb, var(--planet-color) 78%, black 22%) 34px 56px,
+          color-mix(in srgb, var(--planet-color) 66%, white 34%) 56px 74px,
+          color-mix(in srgb, var(--planet-color) 54%, black 46%) 74px 102px
+        );
+      box-shadow:
+        inset -36px -46px 66px rgba(0,0,0,0.34),
+        inset 26px 22px 42px rgba(255,255,255,0.15);
+    }
+
+    .planet::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, transparent 72%, rgba(255,255,255,0.24) 100%);
+      mix-blend-mode: screen;
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .legend-item {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .legend-label {
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+
+    .legend-value {
+      font-size: 13px;
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="panel controls">
+      <h1 class="title">稳定态参数可视化</h1>
+      <p class="subtitle">拖动下面的数值，右侧会实时模拟“稳定态”星球主体、环带和星尘带。你不用看代码，直接告诉我你想要的数值就行。</p>
+
+      <div class="group">
+        <h2>颜色</h2>
+        <p class="group-note">这里控制星球主体的明度、饱和度和泛光强弱。</p>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">主体颜色</span>
+            <span class="control-value" id="planetColorValue">#6D7DFF</span>
+          </div>
+          <input id="planetColor" type="color" value="#6d7dff" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">lightnessOffset</span>
+            <span class="control-value" id="lightnessValue">0.42</span>
+          </div>
+          <input id="lightness" type="range" min="0" max="0.8" step="0.01" value="0.42" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">saturationScale</span>
+            <span class="control-value" id="saturationValue">1.08</span>
+          </div>
+          <input id="saturation" type="range" min="0.2" max="1.6" step="0.01" value="1.08" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">pearlyLift</span>
+            <span class="control-value" id="pearlyValue">0.56</span>
+          </div>
+          <input id="pearly" type="range" min="0" max="1" step="0.01" value="0.56" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">finalColor</span>
+            <span class="control-value" id="finalValue">0.68</span>
+          </div>
+          <input id="finalMix" type="range" min="0" max="1" step="0.01" value="0.68" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">glowOpacity</span>
+            <span class="control-value" id="glowValue">1.00%</span>
+          </div>
+          <input id="glow" type="range" min="0" max="5" step="0.1" value="1" />
+        </div>
+
+        <div class="swatches">
+          <div class="swatch">
+            <div class="swatch-chip" id="baseSwatch"></div>
+            原始色
+          </div>
+          <div class="swatch">
+            <div class="swatch-chip" id="brightSwatch"></div>
+            提亮后
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>环带距离</h2>
+        <p class="group-note">这里决定环是不是贴球、是否穿模，以及外圈看起来离球有多远。</p>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">planetSize</span>
+            <span class="control-value" id="planetSizeValue">156</span>
+          </div>
+          <input id="planetSize" type="range" min="100" max="220" step="1" value="156" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">innerRadius</span>
+            <span class="control-value" id="innerRadiusValue">1.56</span>
+          </div>
+          <input id="innerRadius" type="range" min="1.2" max="2.6" step="0.01" value="1.56" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">stableRingScale</span>
+            <span class="control-value" id="ringScaleValue">0.94</span>
+          </div>
+          <input id="ringScale" type="range" min="0.7" max="1.4" step="0.01" value="0.94" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">stableMistScale</span>
+            <span class="control-value" id="mistScaleValue">1.26</span>
+          </div>
+          <input id="mistScale" type="range" min="0.8" max="1.8" step="0.01" value="1.26" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">stableTrailScale</span>
+            <span class="control-value" id="trailScaleValue">1.38</span>
+          </div>
+          <input id="trailScale" type="range" min="0.8" max="1.8" step="0.01" value="1.38" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">ringThickness</span>
+            <span class="control-value" id="ringThicknessValue">8</span>
+          </div>
+          <input id="ringThickness" type="range" min="2" max="16" step="1" value="8" />
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>星尘厚度</h2>
+        <p class="group-note">这里主要控制最外层粒子带的量感和可见度。</p>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">mistOpacity</span>
+            <span class="control-value" id="mistOpacityValue">62%</span>
+          </div>
+          <input id="mistOpacity" type="range" min="0" max="100" step="1" value="62" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">dustDensity</span>
+            <span class="control-value" id="dustDensityValue">100%</span>
+          </div>
+          <input id="dustDensity" type="range" min="40" max="180" step="1" value="100" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">orbitTilt</span>
+            <span class="control-value" id="orbitTiltValue">-14deg</span>
+          </div>
+          <input id="orbitTilt" type="range" min="-28" max="28" step="1" value="-14" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-label">视野缩放</span>
+            <span class="control-value" id="previewScaleValue">0.56</span>
+          </div>
+          <input id="previewScale" type="range" min="0.4" max="1.05" step="0.01" value="0.56" />
+        </div>
+      </div>
+    </aside>
+
+    <main class="panel preview">
+      <div class="preview-top">
+        <div>
+          <h2 class="preview-title">稳定态预览</h2>
+          <p class="preview-subtitle">右侧现在按主会场类似构图来预览，重点帮助你看“太暗 / 太亮 / 穿模 / 环太近”的关系，不影响主文件。</p>
+        </div>
+        <div class="mode-toggle">
+          <button type="button" class="active" data-mode="normal">normal</button>
+          <button type="button" data-mode="fancy">banded-fancy</button>
+        </div>
+      </div>
+
+      <div class="phone">
+        <div class="stars"></div>
+        <div class="planet-wrap" id="planetWrap">
+          <div class="ring-dust" id="ringDust"></div>
+          <div class="trail" id="trailA"></div>
+          <div class="trail t2" id="trailB"></div>
+          <div class="ring-main" id="ringMain"></div>
+          <div class="glow" id="glow"></div>
+          <div class="planet" id="planet"></div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-label">当前模式</div>
+          <div class="legend-value" id="modeValue">normal</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-label">建议你告诉我的值</div>
+          <div class="legend-value" id="quickValues">innerRadius=1.56, finalColor=0.68</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      mode: "normal",
+      normal: {
+        planetColor: "#6d7dff",
+        lightness: 0.42,
+        saturation: 1.08,
+        pearly: 0.56,
+        finalMix: 0.68,
+        glow: 1,
+        planetSize: 156,
+        innerRadius: 1.56,
+        ringScale: 0.94,
+        mistScale: 1.26,
+        trailScale: 1.38,
+        ringThickness: 8,
+        mistOpacity: 62,
+        dustDensity: 100,
+        orbitTilt: -14,
+        previewScale: 0.56
+      },
+      fancy: {
+        planetColor: "#f5a9cc",
+        lightness: 0.46,
+        saturation: 1.02,
+        pearly: 0.48,
+        finalMix: 0.62,
+        glow: 1,
+        planetSize: 156,
+        innerRadius: 1.72,
+        ringScale: 0.98,
+        mistScale: 1.18,
+        trailScale: 1.28,
+        ringThickness: 10,
+        mistOpacity: 62,
+        dustDensity: 100,
+        orbitTilt: -10,
+        previewScale: 0.56
+      }
+    };
+
+    const controls = {
+      planetColor: $("planetColor"),
+      lightness: $("lightness"),
+      saturation: $("saturation"),
+      pearly: $("pearly"),
+      finalMix: $("finalMix"),
+      glow: $("glow"),
+      planetSize: $("planetSize"),
+      innerRadius: $("innerRadius"),
+      ringScale: $("ringScale"),
+      mistScale: $("mistScale"),
+      trailScale: $("trailScale"),
+      ringThickness: $("ringThickness"),
+      mistOpacity: $("mistOpacity"),
+      dustDensity: $("dustDensity"),
+      orbitTilt: $("orbitTilt"),
+      previewScale: $("previewScale")
+    };
+
+    function clamp(v, min, max) {
+      return Math.min(max, Math.max(min, v));
+    }
+
+    function hexToRgb(hex) {
+      const value = hex.replace("#", "");
+      const num = parseInt(value, 16);
+      return {
+        r: (num >> 16) & 255,
+        g: (num >> 8) & 255,
+        b: num & 255
+      };
+    }
+
+    function rgbToHex(r, g, b) {
+      return "#" + [r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0")).join("");
+    }
+
+    function mix(hexA, hexB, amount) {
+      const a = hexToRgb(hexA);
+      const b = hexToRgb(hexB);
+      return rgbToHex(
+        a.r + (b.r - a.r) * amount,
+        a.g + (b.g - a.g) * amount,
+        a.b + (b.b - a.b) * amount
+      );
+    }
+
+    function brighten(hex, amount) {
+      return mix(hex, "#ffffff", amount);
+    }
+
+    function darken(hex, amount) {
+      return mix(hex, "#000000", amount);
+    }
+
+    function syncControls() {
+      const values = state[state.mode];
+      Object.entries(controls).forEach(([key, input]) => {
+        input.value = values[key];
+      });
+      document.querySelectorAll(".mode-toggle button").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === state.mode);
+      });
+      $("modeValue").textContent = state.mode;
+      update();
+    }
+
+    function update() {
+      const v = state[state.mode];
+
+      $("planetColorValue").textContent = v.planetColor.toUpperCase();
+      $("lightnessValue").textContent = Number(v.lightness).toFixed(2);
+      $("saturationValue").textContent = Number(v.saturation).toFixed(2);
+      $("pearlyValue").textContent = Number(v.pearly).toFixed(2);
+      $("finalValue").textContent = Number(v.finalMix).toFixed(2);
+      $("glowValue").textContent = `${Number(v.glow).toFixed(2)}%`;
+      $("planetSizeValue").textContent = String(v.planetSize);
+      $("innerRadiusValue").textContent = Number(v.innerRadius).toFixed(2);
+      $("ringScaleValue").textContent = Number(v.ringScale).toFixed(2);
+      $("mistScaleValue").textContent = Number(v.mistScale).toFixed(2);
+      $("trailScaleValue").textContent = Number(v.trailScale).toFixed(2);
+      $("ringThicknessValue").textContent = String(v.ringThickness);
+      $("mistOpacityValue").textContent = `${v.mistOpacity}%`;
+      $("dustDensityValue").textContent = `${v.dustDensity}%`;
+      $("orbitTiltValue").textContent = `${v.orbitTilt}deg`;
+      $("previewScaleValue").textContent = Number(v.previewScale).toFixed(2);
+
+      const brightA = brighten(v.planetColor, Number(v.lightness) * 0.8);
+      const brightB = brighten(v.planetColor, Number(v.pearly) * 0.75);
+      const finalColor = mix(brightB, brightA, Number(v.finalMix));
+      const orbitColor = brighten(v.planetColor, 0.58);
+      const glowColor = brighten(v.planetColor, 0.42);
+
+      $("baseSwatch").style.background = v.planetColor;
+      $("brightSwatch").style.background = finalColor;
+
+      const planetWrap = $("planetWrap");
+      const planet = $("planet");
+      const glow = $("glow");
+      const ringMain = $("ringMain");
+      const ringDust = $("ringDust");
+      const trailA = $("trailA");
+      const trailB = $("trailB");
+
+      const ringSize = v.planetSize * Number(v.innerRadius) * Number(v.ringScale) * 2.05;
+      const mistSize = v.planetSize * Number(v.innerRadius) * Number(v.mistScale) * 2.2;
+      const trailSize = v.planetSize * Number(v.innerRadius) * Number(v.trailScale) * 2.1;
+
+      planetWrap.style.setProperty("--planet-size", v.planetSize);
+      planetWrap.style.setProperty("--planet-color", finalColor);
+      planetWrap.style.setProperty("--orbit-color", orbitColor);
+      planetWrap.style.setProperty("--glow-color", glowColor);
+      planetWrap.style.setProperty("--ring-size", ringSize.toFixed(2));
+      planetWrap.style.setProperty("--mist-size", mistSize.toFixed(2));
+      planetWrap.style.setProperty("--trail-size", trailSize.toFixed(2));
+      planetWrap.style.setProperty("--ring-thickness", v.ringThickness);
+      planetWrap.style.setProperty("--mist-opacity", v.mistOpacity);
+      planetWrap.style.setProperty("--glow-opacity", v.glow);
+      planetWrap.style.setProperty("--orbit-tilt", `${v.orbitTilt}deg`);
+      planetWrap.style.setProperty("--trail-tilt", `${v.orbitTilt * 1.35}deg`);
+      planetWrap.style.setProperty("--preview-scale", Number(v.previewScale).toFixed(2));
+
+      ringDust.style.backgroundSize = `${clamp(14 - (v.dustDensity - 100) * 0.04, 6, 16)}px ${clamp(14 - (v.dustDensity - 100) * 0.04, 6, 16)}px, ${clamp(18 - (v.dustDensity - 100) * 0.04, 8, 18)}px ${clamp(18 - (v.dustDensity - 100) * 0.04, 8, 18)}px`;
+      ringMain.style.borderColor = brighten(v.planetColor, 0.82);
+      ringMain.style.boxShadow = `0 0 0 1px rgba(255,255,255,0.24), 0 0 18px ${brighten(v.planetColor, 0.54)}`;
+      trailA.style.borderColor = brighten(v.planetColor, 0.8);
+      trailB.style.borderColor = brighten(v.planetColor, 0.68);
+      glow.style.background = `radial-gradient(circle, ${brighten(v.planetColor, 0.4)} 0%, ${mix(v.planetColor, "#ffffff", 0.22)} 38%, transparent 72%)`;
+
+      planet.style.background = `
+        radial-gradient(circle at 32% 24%, rgba(255,255,255,0.55), transparent 36%),
+        radial-gradient(circle at 68% 68%, rgba(0,0,0,0.28), transparent 42%),
+        repeating-linear-gradient(180deg,
+          ${brighten(finalColor, 0.14)} 0 18px,
+          ${brighten(darken(finalColor, 0.04), 0.22)} 18px 34px,
+          ${darken(finalColor, 0.22)} 34px 56px,
+          ${brighten(finalColor, 0.08)} 56px 74px,
+          ${darken(finalColor, 0.42)} 74px 102px
+        )
+      `;
+
+      $("quickValues").textContent =
+        `lightnessOffset=${Number(v.lightness).toFixed(2)}, finalColor=${Number(v.finalMix).toFixed(2)}, innerRadius=${Number(v.innerRadius).toFixed(2)}, stableRingScale=${Number(v.ringScale).toFixed(2)}, stableMistScale=${Number(v.mistScale).toFixed(2)}, stableTrailScale=${Number(v.trailScale).toFixed(2)}`;
+    }
+
+    Object.entries(controls).forEach(([key, input]) => {
+      input.addEventListener("input", () => {
+        const values = state[state.mode];
+        values[key] = input.type === "color" ? input.value : Number(input.value);
+        update();
+      });
+    });
+
+    document.querySelectorAll(".mode-toggle button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        syncControls();
+      });
+    });
+
+    syncControls();
+  </script>
+</body>
+</html>

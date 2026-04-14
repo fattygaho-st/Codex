@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>粒子穿越 Demo</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #000;
+        color: #fff;
+        font-family: "PingFang SC", "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+      }
+
+      .stage {
+        position: relative;
+        width: min(100vw, 430px);
+        height: min(100vh, 932px);
+        overflow: hidden;
+        background:
+          radial-gradient(circle at center, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 10%, transparent 28%),
+          #000;
+      }
+
+      .warp-layer {
+        position: absolute;
+        inset: 0;
+        background: #000;
+        cursor: pointer;
+      }
+
+      .copy {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        bottom: 40px;
+        z-index: 2;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .copy h1 {
+        margin: 0;
+        font-size: 28px;
+        letter-spacing: 2px;
+      }
+
+      .copy p {
+        margin: 10px 0 0;
+        color: rgba(255, 255, 255, 0.68);
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="warp-layer" id="warpLayer" aria-label="粒子穿越动画"></div>
+      <section class="copy">
+        <h1>Particle Warp</h1>
+        <p>点击可跳过，验证中心透视穿越与粒子拖尾节奏</p>
+      </section>
+    </main>
+
+    <script src="./particle-warp-intro.js"></script>
+    <script>
+      const warp = new window.ParticleWarpIntro({
+        container: document.getElementById("warpLayer"),
+        duration: null,
+        fadeDuration: 450,
+        particleCount: 74,
+        speed: 0.0075,
+        backgroundAlpha: 0.16,
+        allowSkip: true,
+        onComplete() {
+          const layer = document.getElementById("warpLayer");
+          layer.style.background = "transparent";
+        }
+      });
+
+      warp.play();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>粒子穿越 Cosmic Demo</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #000;
+        color: #fff;
+        font-family: "PingFang SC", "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+      }
+
+      .stage {
+        position: relative;
+        width: min(100vw, 430px);
+        height: min(100vh, 932px);
+        overflow: hidden;
+        background:
+          radial-gradient(circle at center, rgba(176, 196, 226, 0.04) 0%, rgba(68, 82, 112, 0.02) 10%, transparent 28%),
+          radial-gradient(circle at 50% 38%, rgba(18, 26, 42, 0.24) 0%, rgba(7, 10, 18, 0.1) 34%, transparent 66%),
+          radial-gradient(circle at 50% 50%, rgba(6, 10, 18, 0.6) 0%, rgba(0, 0, 0, 0.12) 46%, transparent 88%),
+          #000;
+      }
+
+      .warp-layer {
+        position: absolute;
+        inset: 0;
+        background: #000;
+        cursor: pointer;
+      }
+
+      .copy {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        bottom: 40px;
+        z-index: 2;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .copy h1 {
+        margin: 0;
+        font-size: 28px;
+        letter-spacing: 2px;
+      }
+
+      .copy p {
+        margin: 10px 0 0;
+        color: rgba(255, 255, 255, 0.68);
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="warp-layer" id="warpLayer" aria-label="粒子穿越动画"></div>
+      <section class="copy">
+        <h1>Particle Warp Cosmic</h1>
+        <p>点击可跳过，验证深空背景下的中心透视穿越与粒子拖尾节奏</p>
+      </section>
+    </main>
+
+    <script src="./particle-warp-intro-cosmic.js"></script>
+    <script>
+      const warp = new window.ParticleWarpIntro({
+        container: document.getElementById("warpLayer"),
+        duration: null,
+        fadeDuration: 450,
+        particleCount: 74,
+        speed: 0.0075,
+        backgroundAlpha: 0.16,
+        allowSkip: true,
+        onComplete() {
+          const layer = document.getElementById("warpLayer");
+          layer.style.background = "transparent";
+        }
+      });
+
+      warp.play();
+    </script>
+  </body>
+</html>

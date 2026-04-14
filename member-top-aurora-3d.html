@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>会员页顶部极光 3D Demo</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --screen-width: min(100vw, 430px);
+        --screen-height: min(100vh, 932px);
+        --bg-top: #020608;
+        --bg-bottom: #010103;
+        --text-main: rgba(255, 255, 255, 0.96);
+        --text-subtle: rgba(255, 255, 255, 0.46);
+        --panel: rgba(14, 18, 20, 0.82);
+        --panel-edge: rgba(255, 255, 255, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 50% 18%, rgba(0, 160, 150, 0.08), transparent 24%),
+          radial-gradient(circle at 50% 100%, rgba(7, 26, 33, 0.22), transparent 38%),
+          #000;
+        font-family: "PingFang SC", "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+      }
+
+      .screen {
+        position: relative;
+        width: var(--screen-width);
+        height: var(--screen-height);
+        overflow: hidden;
+        background:
+          linear-gradient(180deg, rgba(1, 10, 12, 1) 0%, rgba(1, 6, 8, 1) 30%, rgba(0, 0, 0, 1) 68%, rgba(0, 0, 0, 1) 100%);
+        box-shadow:
+          0 28px 80px rgba(0, 0, 0, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      }
+
+      .hero {
+        position: relative;
+        height: 356px;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 50% 28%, rgba(33, 128, 123, 0.12), transparent 30%),
+          linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.28) 100%);
+      }
+
+      #auroraCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at 50% 22%, rgba(88, 255, 220, 0.08), transparent 28%),
+          linear-gradient(180deg, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.34) 80%, rgba(0, 0, 0, 0.58) 100%);
+        pointer-events: none;
+      }
+
+      .status-bar {
+        position: absolute;
+        top: 10px;
+        left: 18px;
+        right: 18px;
+        z-index: 3;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: rgba(255, 255, 255, 0.94);
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .status-bar .dynamic-island {
+        width: 176px;
+        height: 38px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.88);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .status-bar .dynamic-island::before {
+        content: "";
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #e64736;
+        transform: translateY(-50%);
+        box-shadow: 0 0 18px rgba(230, 71, 54, 0.34);
+      }
+
+      .title-wrap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 54px;
+        z-index: 3;
+        text-align: center;
+      }
+
+      .title-wrap h1 {
+        margin: 0;
+        color: var(--text-main);
+        font-size: 23px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+      }
+
+      .title-wrap p {
+        margin: 10px 0 0;
+        color: rgba(206, 239, 233, 0.48);
+        font-size: 12px;
+        letter-spacing: 2.4px;
+      }
+
+      .tabs {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        height: 58px;
+        padding: 0 14px;
+        background:
+          linear-gradient(180deg, rgba(22, 26, 29, 0.98) 0%, rgba(18, 20, 22, 0.96) 100%);
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      }
+
+      .tab {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255, 255, 255, 0.34);
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .tab.active {
+        color: rgba(255, 255, 255, 0.92);
+      }
+
+      .content {
+        position: relative;
+        padding: 18px 16px 20px;
+      }
+
+      .card {
+        padding: 18px 16px;
+        border-radius: 22px;
+        background:
+          linear-gradient(180deg, rgba(19, 23, 25, 0.94) 0%, rgba(10, 12, 14, 0.94) 100%);
+        box-shadow:
+          inset 0 0 0 1px var(--panel-edge),
+          0 18px 40px rgba(0, 0, 0, 0.28);
+      }
+
+      .eyebrow {
+        color: rgba(130, 255, 223, 0.58);
+        font-size: 11px;
+        letter-spacing: 2px;
+      }
+
+      .card h2 {
+        margin: 10px 0 8px;
+        color: var(--text-main);
+        font-size: 21px;
+      }
+
+      .card p {
+        margin: 0;
+        color: rgba(255, 255, 255, 0.54);
+        line-height: 1.6;
+        font-size: 13px;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .metric {
+        padding: 14px 12px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.03);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+      }
+
+      .metric strong {
+        display: block;
+        color: rgba(238, 255, 252, 0.94);
+        font-size: 17px;
+      }
+
+      .metric span {
+        display: block;
+        margin-top: 6px;
+        color: rgba(255, 255, 255, 0.38);
+        font-size: 11px;
+      }
+
+      .bottom-glow {
+        position: absolute;
+        left: 50%;
+        bottom: -80px;
+        width: 320px;
+        height: 200px;
+        transform: translateX(-50%);
+        background: radial-gradient(circle at center, rgba(26, 201, 173, 0.12), transparent 64%);
+        filter: blur(50px);
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="screen">
+      <section class="hero">
+        <canvas id="auroraCanvas" aria-label="会员页顶部极光背景"></canvas>
+        <div class="status-bar">
+          <span>16:49</span>
+          <div class="dynamic-island"></div>
+          <span>◢◤</span>
+        </div>
+        <div class="title-wrap">
+          <h1>我的等级</h1>
+          <p>AURORA MEMBERSHIP</p>
+        </div>
+      </section>
+
+      <section class="tabs" aria-label="会员页标签">
+        <div class="tab active">当前等级</div>
+        <div class="tab">成长值</div>
+        <div class="tab">权益</div>
+        <div class="tab">任务</div>
+      </section>
+
+      <section class="content">
+        <div class="card">
+          <div class="eyebrow">CURRENT TIER</div>
+          <h2>银曜会员 Lv.4</h2>
+          <p>顶部极光会持续进行细微律动，适合拿来做会员页 Hero 区背景，也适合继续叠加徽章、角色或等级卡内容。</p>
+          <div class="metrics">
+            <div class="metric">
+              <strong>3D</strong>
+              <span>透视极光带</span>
+            </div>
+            <div class="metric">
+              <strong>Glow</strong>
+              <span>多层辉光叠加</span>
+            </div>
+            <div class="metric">
+              <strong>Loop</strong>
+              <span>无缝循环动画</span>
+            </div>
+          </div>
+        </div>
+        <div class="bottom-glow"></div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const canvas = document.getElementById("auroraCanvas");
+        const hero = canvas.parentElement;
+        const ctx = canvas.getContext("2d");
+
+        if (!ctx) {
+          return;
+        }
+
+        const DPR_CAP = 2;
+        const CAMERA_Z = 420;
+        const WORLD_WIDTH = 460;
+        const SEGMENT_COUNT = 44;
+        const stars = [];
+        const dust = [];
+        const ribbons = [
+          {
+            baseY: -78,
+            height: 76,
+            depth: -120,
+            colorA: [102, 255, 215],
+            colorB: [24, 123, 116],
+            glow: [86, 255, 215],
+            alpha: 0.3,
+            speed: 0.78,
+            freqA: 1.22,
+            freqB: 2.7,
+            ampA: 26,
+            ampB: 10,
+            skew: 0.26
+          },
+          {
+            baseY: -58,
+            height: 94,
+            depth: 10,
+            colorA: [72, 214, 188],
+            colorB: [13, 67, 80],
+            glow: [68, 230, 208],
+            alpha: 0.42,
+            speed: 1.02,
+            freqA: 1.45,
+            freqB: 3.46,
+            ampA: 30,
+            ampB: 13,
+            skew: -0.12
+          },
+          {
+            baseY: -24,
+            height: 84,
+            depth: 120,
+            colorA: [130, 255, 223],
+            colorB: [14, 55, 60],
+            glow: [124, 255, 233],
+            alpha: 0.34,
+            speed: 1.24,
+            freqA: 1.05,
+            freqB: 2.2,
+            ampA: 18,
+            ampB: 8,
+            skew: 0.18
+          }
+        ];
+
+        let dpr = 1;
+        let width = 1;
+        let height = 1;
+        let centerX = 0;
+        let centerY = 0;
+        let scaleBase = 1;
+
+        function clamp(value, min, max) {
+          return Math.min(max, Math.max(min, value));
+        }
+
+        function mix(a, b, t) {
+          return a + (b - a) * t;
+        }
+
+        function ease(value) {
+          return value * value * (3 - 2 * value);
+        }
+
+        function projectPoint(x, y, z) {
+          const scale = CAMERA_Z / (CAMERA_Z - z);
+          return {
+            x: centerX + x * scale * scaleBase,
+            y: centerY + y * scale * scaleBase,
+            scale
+          };
+        }
+
+        function resize() {
+          width = hero.clientWidth;
+          height = hero.clientHeight;
+          dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP);
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+          canvas.style.width = width + "px";
+          canvas.style.height = height + "px";
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          centerX = width * 0.5;
+          centerY = height * 0.62;
+          scaleBase = width / 430;
+          seedAtmosphere();
+        }
+
+        function seedAtmosphere() {
+          stars.length = 0;
+          dust.length = 0;
+
+          const starCount = Math.round((width * height) / 2500);
+          for (let i = 0; i < starCount; i += 1) {
+            stars.push({
+              x: Math.random() * width,
+              y: 78 + Math.random() * (height * 0.52),
+              r: 0.5 + Math.random() * 1.6,
+              alpha: 0.14 + Math.random() * 0.4,
+              twinkle: Math.random() * Math.PI * 2
+            });
+          }
+
+          const dustCount = Math.round((width * height) / 5800);
+          for (let i = 0; i < dustCount; i += 1) {
+            dust.push({
+              x: (Math.random() - 0.5) * WORLD_WIDTH * 1.6,
+              y: -70 + Math.random() * 155,
+              z: -160 + Math.random() * 360,
+              speed: 0.28 + Math.random() * 0.8,
+              size: 0.8 + Math.random() * 2.2,
+              alpha: 0.08 + Math.random() * 0.14
+            });
+          }
+        }
+
+        function drawBackground(time) {
+          ctx.clearRect(0, 0, width, height);
+
+          const backdrop = ctx.createLinearGradient(0, 0, 0, height);
+          backdrop.addColorStop(0, "rgba(1,8,10,1)");
+          backdrop.addColorStop(0.48, "rgba(0,10,10,0.94)");
+          backdrop.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = backdrop;
+          ctx.fillRect(0, 0, width, height);
+
+          const crownGlow = ctx.createRadialGradient(centerX, height * 0.18, 0, centerX, height * 0.18, width * 0.5);
+          crownGlow.addColorStop(0, "rgba(62, 255, 214, 0.12)");
+          crownGlow.addColorStop(0.35, "rgba(19, 136, 130, 0.08)");
+          crownGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = crownGlow;
+          ctx.fillRect(0, 0, width, height);
+
+          for (const star of stars) {
+            const alpha = star.alpha * (0.6 + (Math.sin(time * 0.0012 + star.twinkle) * 0.5 + 0.5) * 0.7);
+            ctx.fillStyle = "rgba(220,255,248," + alpha.toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        function drawAuroraFog(time) {
+          const blobs = [
+            { x: 0.18, y: 0.34, rx: 0.3, ry: 0.18, alpha: 0.1, tint: "78,255,220", drift: 0.8 },
+            { x: 0.52, y: 0.29, rx: 0.34, ry: 0.2, alpha: 0.16, tint: "48,211,185", drift: 1.1 },
+            { x: 0.82, y: 0.33, rx: 0.28, ry: 0.16, alpha: 0.09, tint: "54,175,165", drift: 0.7 }
+          ];
+
+          ctx.save();
+          ctx.globalCompositeOperation = "screen";
+          for (const blob of blobs) {
+            const cx = width * blob.x + Math.sin(time * 0.00036 * blob.drift + blob.x * 8) * width * 0.024;
+            const cy = height * blob.y + Math.cos(time * 0.0003 * blob.drift + blob.y * 10) * height * 0.02;
+            const rx = width * blob.rx;
+            const ry = height * blob.ry;
+            const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
+            gradient.addColorStop(0, "rgba(" + blob.tint + "," + blob.alpha + ")");
+            gradient.addColorStop(0.42, "rgba(" + blob.tint + "," + (blob.alpha * 0.52) + ")");
+            gradient.addColorStop(1, "rgba(" + blob.tint + ",0)");
+
+            ctx.save();
+            ctx.filter = "blur(48px)";
+            ctx.translate(cx, cy);
+            ctx.scale(1, ry / rx);
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(0, 0, rx, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        function buildRibbonPoints(ribbon, time) {
+          const top = [];
+          const bottom = [];
+
+          for (let i = 0; i <= SEGMENT_COUNT; i += 1) {
+            const t = i / SEGMENT_COUNT;
+            const x = mix(-WORLD_WIDTH / 2, WORLD_WIDTH / 2, t);
+            const wave1 = Math.sin(t * Math.PI * ribbon.freqA + time * 0.00068 * ribbon.speed) * ribbon.ampA;
+            const wave2 = Math.cos(t * Math.PI * ribbon.freqB - time * 0.00092 * ribbon.speed) * ribbon.ampB;
+            const envelope = 0.4 + Math.sin(t * Math.PI) * 0.75;
+            const drift = Math.sin(time * 0.0004 + t * Math.PI * 1.5) * 8;
+            const ridgeY = ribbon.baseY + (wave1 + wave2) * envelope + drift;
+            const depthWave = Math.sin(t * Math.PI * 2 + time * 0.0008 * ribbon.speed + ribbon.skew) * 44;
+            const z = ribbon.depth + depthWave;
+            const topPoint = projectPoint(x, ridgeY, z);
+            const bottomPoint = projectPoint(
+              x + Math.sin(time * 0.0007 + t * Math.PI * 2.2) * 10,
+              ridgeY + ribbon.height + Math.cos(t * Math.PI * 1.3 + time * 0.0005) * 10,
+              z + 20
+            );
+            top.push(topPoint);
+            bottom.push(bottomPoint);
+          }
+
+          return { top, bottom };
+        }
+
+        function drawRibbon(ribbon, time) {
+          const points = buildRibbonPoints(ribbon, time);
+          const top = points.top;
+          const bottom = points.bottom;
+
+          const grad = ctx.createLinearGradient(0, height * 0.1, 0, height * 0.88);
+          grad.addColorStop(0, "rgba(" + ribbon.colorA[0] + "," + ribbon.colorA[1] + "," + ribbon.colorA[2] + "," + (ribbon.alpha * 0.95) + ")");
+          grad.addColorStop(0.44, "rgba(" + ribbon.colorA[0] + "," + ribbon.colorA[1] + "," + ribbon.colorA[2] + "," + (ribbon.alpha * 0.68) + ")");
+          grad.addColorStop(1, "rgba(" + ribbon.colorB[0] + "," + ribbon.colorB[1] + "," + ribbon.colorB[2] + ",0.01)");
+
+          ctx.save();
+          ctx.globalCompositeOperation = "screen";
+          ctx.filter = "blur(34px)";
+          ctx.beginPath();
+          ctx.moveTo(top[0].x, top[0].y);
+          for (let i = 1; i < top.length; i += 1) {
+            ctx.lineTo(top[i].x, top[i].y);
+          }
+          for (let i = bottom.length - 1; i >= 0; i -= 1) {
+            ctx.lineTo(bottom[i].x, bottom[i].y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.globalCompositeOperation = "screen";
+          ctx.filter = "blur(58px)";
+          ctx.beginPath();
+          ctx.moveTo(top[0].x, top[0].y);
+          for (let i = 1; i < top.length; i += 1) {
+            ctx.lineTo(top[i].x, top[i].y);
+          }
+          for (let i = bottom.length - 1; i >= 0; i -= 1) {
+            ctx.lineTo(bottom[i].x, bottom[i].y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = "rgba(" + ribbon.glow[0] + "," + ribbon.glow[1] + "," + ribbon.glow[2] + "," + (ribbon.alpha * 0.2) + ")";
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.globalCompositeOperation = "screen";
+          ctx.strokeStyle = "rgba(" + ribbon.glow[0] + "," + ribbon.glow[1] + "," + ribbon.glow[2] + "," + (ribbon.alpha * 0.9) + ")";
+          ctx.lineWidth = 1.35;
+          ctx.shadowColor = "rgba(" + ribbon.glow[0] + "," + ribbon.glow[1] + "," + ribbon.glow[2] + ",0.85)";
+          ctx.shadowBlur = 24;
+          ctx.beginPath();
+          ctx.moveTo(top[0].x, top[0].y);
+          for (let i = 1; i < top.length; i += 1) {
+            ctx.lineTo(top[i].x, top[i].y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawDust(time) {
+          ctx.save();
+          ctx.globalCompositeOperation = "screen";
+          for (const particle of dust) {
+            const z = ((particle.z + time * 0.04 * particle.speed + 240) % 420) - 180;
+            const projected = projectPoint(particle.x, particle.y, z);
+            const alpha = particle.alpha * clamp((projected.scale - 0.55) * 1.2, 0.12, 1);
+            const size = particle.size * projected.scale;
+            ctx.fillStyle = "rgba(194,255,244," + alpha.toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.arc(projected.x, projected.y, size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function drawMask() {
+          const fade = ctx.createLinearGradient(0, 0, 0, height);
+          fade.addColorStop(0, "rgba(0,0,0,0.18)");
+          fade.addColorStop(0.15, "rgba(0,0,0,0)");
+          fade.addColorStop(0.74, "rgba(0,0,0,0.02)");
+          fade.addColorStop(1, "rgba(0,0,0,0.82)");
+          ctx.fillStyle = fade;
+          ctx.fillRect(0, 0, width, height);
+
+          const bottomFade = ctx.createLinearGradient(0, height * 0.62, 0, height);
+          bottomFade.addColorStop(0, "rgba(0,0,0,0)");
+          bottomFade.addColorStop(0.5, "rgba(0,0,0,0.28)");
+          bottomFade.addColorStop(1, "rgba(0,0,0,0.92)");
+          ctx.fillStyle = bottomFade;
+          ctx.fillRect(0, height * 0.56, width, height * 0.5);
+        }
+
+        function frame(now) {
+          drawBackground(now);
+          drawAuroraFog(now);
+
+          const veil = ctx.createLinearGradient(0, height * 0.08, 0, height * 0.56);
+          veil.addColorStop(0, "rgba(78, 255, 222, 0.04)");
+          veil.addColorStop(0.5, "rgba(20, 123, 115, 0.08)");
+          veil.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = veil;
+          ctx.fillRect(0, 0, width, height);
+
+          drawRibbon(ribbons[0], now);
+          drawRibbon(ribbons[1], now);
+          drawDust(now);
+          drawRibbon(ribbons[2], now);
+
+          const pulse = 0.12 + (Math.sin(now * 0.0016) * 0.5 + 0.5) * 0.08;
+          const coreGlow = ctx.createRadialGradient(centerX, height * 0.31, 0, centerX, height * 0.31, width * 0.42);
+          coreGlow.addColorStop(0, "rgba(134,255,230," + (pulse * 0.9).toFixed(3) + ")");
+          coreGlow.addColorStop(0.45, "rgba(52,194,175," + (pulse * 0.34).toFixed(3) + ")");
+          coreGlow.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = coreGlow;
+          ctx.fillRect(0, 0, width, height);
+
+          const lowerGlow = ctx.createLinearGradient(0, height * 0.42, 0, height * 0.82);
+          lowerGlow.addColorStop(0, "rgba(0,0,0,0)");
+          lowerGlow.addColorStop(0.36, "rgba(22,118,108,0.04)");
+          lowerGlow.addColorStop(0.64, "rgba(30,180,156,0.08)");
+          lowerGlow.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = lowerGlow;
+          ctx.fillRect(0, 0, width, height);
+
+          drawMask();
+          requestAnimationFrame(frame);
+        }
+
+        resize();
+        requestAnimationFrame(frame);
+        window.addEventListener("resize", resize);
+      })();
+    </script>
+  </body>
+</html>

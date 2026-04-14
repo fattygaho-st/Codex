@@ -1,0 +1,2996 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>得物星宇宙 - Reference Glow Planets</title>
+    <style>
+      :root {
+        --screen-w: 375px;
+        --screen-h: 812px;
+        --bg: #000000;
+        --white: #ffffff;
+        --side: #7f7f8e;
+        --muted: #aab;
+        --line: #f1f1f5;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #0a0a0d;
+        font-family: "PingFang SC", "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+      }
+
+      .screen {
+        position: relative;
+        width: var(--screen-w);
+        height: var(--screen-h);
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--white);
+      }
+
+      .space-bg {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        z-index: 0;
+        background:
+          radial-gradient(circle at 50% 120%, rgba(118, 132, 214, 0.12) 0%, rgba(39, 46, 94, 0.04) 24%, rgba(0, 0, 0, 0) 48%),
+          radial-gradient(circle at 82% 10%, rgba(108, 118, 210, 0.08) 0%, rgba(34, 38, 88, 0.03) 22%, rgba(0, 0, 0, 0) 44%),
+          radial-gradient(circle at 18% 84%, rgba(118, 104, 196, 0.06) 0%, rgba(32, 30, 73, 0.02) 20%, rgba(0, 0, 0, 0) 38%),
+          linear-gradient(180deg, #090b13 0%, #05060d 48%, #000000 100%);
+      }
+
+      .space-bg canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        opacity: 1;
+      }
+
+
+      .planet-overlays {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .planet-tag {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        min-width: 96px;
+        height: 42px;
+        padding: 0 14px 0 8px;
+        border-radius: 14px 12px 12px 14px;
+        background: linear-gradient(180deg, rgba(32, 39, 58, 0.86) 0%, rgba(20, 27, 42, 0.82) 100%);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        transform: translate(-50%, -50%);
+        opacity: 0;
+        transition: opacity .3s ease;
+      }
+
+      .planet-tag.awakened {
+        min-width: 132px;
+        padding-right: 16px;
+      }
+
+      .planet-tag:not(.hidden) {
+        opacity: 1;
+      }
+
+      .planet-tag.hidden {
+        opacity: 0;
+      }
+
+      .planet-tag .icon-wrap {
+        position: relative;
+        width: 40px;
+        height: 40px;
+        margin-right: 8px;
+        border-radius: 50%;
+        background: linear-gradient(180deg, #56617a 0%, #4b556e 100%);
+        box-shadow: inset 0 0 0 6px rgba(32, 39, 58, 0.85);
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        overflow: hidden;
+      }
+
+      .planet-tag .icon {
+        color: rgba(233, 231, 241, 0.88);
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1;
+      }
+
+      .planet-tag .avatar {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+        display: none;
+      }
+
+      .planet-tag .text {
+        color: rgba(235, 232, 242, 0.75);
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+      }
+
+      .planet-tag.awakened .icon {
+        display: none;
+      }
+
+      .planet-tag.awakened .avatar {
+        display: block;
+      }
+
+      .planet-tag.awakened .text {
+        color: rgba(248, 248, 252, 0.92);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0;
+      }
+
+      .galaxy-overlay {
+        position: absolute;
+        inset: 0;
+        background: url("https://threejs.org/examples/textures/galaxy_starfield.png") repeat;
+        opacity: 0.12;
+        pointer-events: none;
+        animation: galaxyMove 240s linear infinite;
+        mix-blend-mode: lighten;
+      }
+
+      .space-vignette {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at center, rgba(255, 255, 255, 0) 54%, rgba(33, 25, 90, 0.08) 78%, rgba(18, 12, 52, 0.3) 100%);
+        pointer-events: none;
+      }
+
+      @keyframes galaxyMove {
+        0% { transform: translate(0, 0) scale(1.2); }
+        50% { transform: translate(-50px, -30px) scale(1.25); }
+        100% { transform: translate(0, 0) scale(1.2); }
+      }
+
+      .status {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 375px;
+        height: 44px;
+        z-index: 5;
+      }
+
+      .status .bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .status .time {
+        position: absolute;
+        left: 21px;
+        top: 13px;
+        width: 54px;
+        color: #f1f1f5;
+        font-family: "SF Pro Text", sans-serif;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 18px;
+        letter-spacing: -0.3px;
+        text-align: center;
+      }
+
+      .status .signal,
+      .status .wifi,
+      .status .battery-cap {
+        position: absolute;
+        display: block;
+      }
+
+      .status .signal {
+        right: 64px;
+        top: 17px;
+        width: 17px;
+        height: 11.33px;
+      }
+
+      .status .wifi {
+        right: 43.67px;
+        top: 17.33px;
+        width: 15.33px;
+        height: 11.33px;
+      }
+
+      .battery {
+        position: absolute;
+        right: 14.34px;
+        top: 17.33px;
+        width: 24.33px;
+        height: 11.33px;
+      }
+
+      .battery .border {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 22px;
+        height: 11.33px;
+        border: 1px solid rgba(241, 241, 245, 0.35);
+        border-radius: 2.67px;
+      }
+
+      .battery .cap {
+        position: absolute;
+        right: 0;
+        top: 4px;
+        width: 1.33px;
+        height: 4px;
+      }
+
+      .battery .capacity {
+        position: absolute;
+        right: 2.67px;
+        top: 2px;
+        width: 18px;
+        height: 7.33px;
+        border-radius: 1.33px;
+        background: #f1f1f5;
+      }
+
+      .back {
+        position: absolute;
+        left: 14px;
+        top: 44px;
+        width: 24px;
+        height: 24px;
+        z-index: 5;
+      }
+
+      .brand {
+        position: absolute;
+        left: 50%;
+        top: 41px;
+        transform: translateX(-50%);
+        width: 145px;
+        height: 24px;
+        font-size: 14px;
+        line-height: 24px;
+        text-align: center;
+        white-space: nowrap;
+        z-index: 5;
+      }
+
+      .hero-title {
+        position: absolute;
+        left: 50%;
+        top: 68px;
+        transform: translateX(-50%);
+        width: 277px;
+        height: 33px;
+        color: #fff;
+        z-index: 5;
+      }
+
+      .hero-title .part-1 {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 125px;
+        font-size: 24px;
+        line-height: 33px;
+        text-align: center;
+        font-family: "Arial Narrow", "Helvetica Neue", sans-serif;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .hero-title .part-2 {
+        position: absolute;
+        left: 125px;
+        top: 0;
+        width: 152px;
+        font-family: "Arial Narrow", "Helvetica Neue", sans-serif;
+        line-height: 33px;
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      .hero-title .big {
+        font-size: 32px;
+      }
+
+      .hero-title .small {
+        font-size: 24px;
+        margin-left: 1px;
+      }
+
+      .progress {
+        position: absolute;
+        left: 50%;
+        top: 109px;
+        transform: translateX(-50%);
+        width: 194.77px;
+        padding: 4px 8px;
+        border: 0.5px solid var(--muted);
+        border-radius: 12px;
+        background: rgba(75, 75, 90, 0.6);
+        z-index: 5;
+      }
+
+      .progress-copy {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        height: 12px;
+        font-size: 10px;
+        line-height: 12px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .progress-copy .sep {
+        width: 1px;
+        height: 7px;
+        background: var(--muted);
+        transform: rotate(90deg);
+        opacity: 0.9;
+      }
+
+      .progress-track {
+        position: relative;
+        width: 178px;
+        height: 4px;
+        margin-top: 13px;
+      }
+
+      .progress-track::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: url("https://www.figma.com/api/mcp/asset/6ca42953-606a-4b5b-950b-186a851c456a");
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+      }
+
+      .progress-ball {
+        position: absolute;
+        right: -0.27px;
+        top: -14.83px;
+        width: 18.27px;
+        height: 21.84px;
+        mix-blend-mode: luminosity;
+      }
+
+      .side-btn {
+        position: absolute;
+        right: -7px;
+        width: 46px;
+        height: 62px;
+        padding: 12px 10px 12px 6px;
+        border-radius: 8px;
+        background: #7f7f8e;
+        color: #fff;
+        font-size: 10px;
+        line-height: 12px;
+        text-align: center;
+        z-index: 5;
+        overflow: hidden;
+      }
+
+      .side-btn span {
+        display: block;
+      }
+
+      .side-btn.prizes {
+        top: 97px;
+      }
+
+      .side-btn.stars {
+        top: 186px;
+      }
+
+      .ticker {
+        position: absolute;
+        left: 12px;
+        top: 577px;
+        width: 100px;
+        height: 20px;
+        padding: 4px;
+        border-radius: 12px;
+        background: linear-gradient(90deg, #7f7f8e 0%, rgba(127, 127, 142, 0) 100%);
+        color: #14151a;
+        font-size: 10px;
+        line-height: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        z-index: 5;
+      }
+
+      .orb-btn {
+        position: absolute;
+        width: 66px;
+        height: 65px;
+        mix-blend-mode: luminosity;
+        z-index: 5;
+      }
+
+      .orb-btn img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .orb-btn .txt {
+        position: absolute;
+        left: 50%;
+        color: #fff;
+        font-size: 11px;
+        line-height: 12px;
+        font-weight: 500;
+        transform: translateX(-50%);
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .orb-btn.task {
+        left: 11px;
+        top: 608px;
+      }
+
+      .orb-btn.task .line-1 {
+        top: 21px;
+      }
+
+      .orb-btn.task .line-2 {
+        top: 35px;
+      }
+
+      .orb-btn.share {
+        left: 297px;
+        top: 608px;
+      }
+
+      .orb-btn.share .txt {
+        top: 20px;
+      }
+
+      .launch {
+        position: absolute;
+        left: 76px;
+        top: 612px;
+        width: 222px;
+        height: 54px;
+        z-index: 5;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .launch .frame {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 222px;
+        height: 54px;
+        mix-blend-mode: luminosity;
+      }
+
+      .launch .label {
+        position: absolute;
+        left: 0;
+        top: 13px;
+        width: 222px;
+        font-size: 22px;
+        line-height: 30px;
+        font-weight: 600;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .launch .dream-glow {
+        position: absolute;
+        inset: -8px -14px;
+        border-radius: 999px;
+        background:
+          radial-gradient(circle at 50% 50%, rgba(119, 241, 255, 0.32) 0%, rgba(91, 161, 255, 0.18) 40%, rgba(255, 255, 255, 0) 72%),
+          radial-gradient(circle at 50% 50%, rgba(255, 170, 255, 0.22) 0%, rgba(255, 255, 255, 0) 68%);
+        filter: blur(10px);
+        opacity: 0;
+        transform: scale(0.92);
+        transition: opacity .35s ease, transform .45s ease;
+        pointer-events: none;
+      }
+
+      .launch.awakening .dream-glow {
+        opacity: 1;
+        transform: scale(1.06);
+      }
+
+      .launch.awakening .label {
+        text-shadow: 0 0 14px rgba(151, 233, 255, 0.5), 0 0 24px rgba(201, 142, 255, 0.35);
+      }
+
+      .unlock-panel {
+        position: absolute;
+        left: 0;
+        top: 677px;
+        width: 375px;
+        height: 104px;
+        padding: 20px 0 8px 12px;
+        background: #a1a1ac;
+        overflow: hidden;
+        z-index: 5;
+      }
+
+      .unlock-header {
+        position: absolute;
+        left: 114px;
+        top: 0;
+        width: 131px;
+        height: 16px;
+      }
+
+      .unlock-header img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 131px;
+        height: 14px;
+      }
+
+      .unlock-header span {
+        position: absolute;
+        left: 30px;
+        top: 1px;
+        width: 70px;
+        color: #c7c7d7;
+        font-size: 10px;
+        line-height: 15px;
+        text-align: center;
+      }
+
+      .cards {
+        display: flex;
+        gap: 8px;
+        width: max-content;
+      }
+
+      .card {
+        position: relative;
+        flex: 0 0 auto;
+        width: 55.19px;
+        height: 76px;
+        overflow: hidden;
+        border-radius: 1.9px;
+        background: #fff;
+      }
+
+      .card.small {
+        width: 52.29px;
+        height: 72px;
+        margin-top: 2px;
+        border-radius: 1.8px;
+      }
+
+      .card.tiny {
+        width: 43.57px;
+        height: 60px;
+        margin-top: 8px;
+        border-radius: 1.5px;
+      }
+
+      .card .base,
+      .card .topper {
+        position: absolute;
+        mix-blend-mode: luminosity;
+      }
+
+      .card .shade {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.3);
+      }
+
+      .card.dark .shade {
+        background: rgba(0, 0, 0, 0.7);
+      }
+
+      .card.first .base {
+        left: -4.45px;
+        top: -8.14px;
+        width: 64.09px;
+        height: 114px;
+      }
+
+      .card.second .base,
+      .card.third .base,
+      .card.fourth .base,
+      .card.fifth .base,
+      .card.sixth .base {
+        left: -4.45px;
+        top: -8.14px;
+        width: 64.09px;
+        height: 114px;
+      }
+
+      .card.second .topper {
+        left: -14.48px;
+        top: -40.71px;
+        width: 98.02px;
+        height: 175.52px;
+      }
+
+      .card.third .topper {
+        left: -4.52px;
+        top: -28.95px;
+        width: 65.98px;
+        height: 142.95px;
+      }
+
+      .card.fourth .topper {
+        left: -4.52px;
+        top: -13.57px;
+        width: 63.64px;
+        height: 115.81px;
+      }
+
+      .card.fifth .topper {
+        left: -7.24px;
+        top: -28.95px;
+        width: 64.84px;
+        height: 116.71px;
+      }
+
+      .card.sixth .topper {
+        left: -6.33px;
+        top: -2.71px;
+        width: 64.6px;
+        height: 114.9px;
+      }
+
+      .card.small .base {
+        left: -4.22px;
+        top: -7.71px;
+        width: 60.72px;
+        height: 108px;
+      }
+
+      .card.small .topper {
+        left: -4.29px;
+        top: -12.86px;
+        width: 60.29px;
+        height: 109.71px;
+      }
+
+      .card.tiny .base {
+        left: -3.51px;
+        top: -6.43px;
+        width: 50.6px;
+        height: 90px;
+      }
+
+      .card.tiny .topper {
+        left: -5px;
+        top: -2.14px;
+        width: 51px;
+        height: 90.71px;
+      }
+
+      @media (max-width: 410px) {
+        body {
+          background: #000;
+        }
+
+        .screen {
+          width: 100vw;
+          height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="screen">
+      <div class="space-bg" id="space-bg" aria-hidden="true">
+        <div class="galaxy-overlay"></div>
+        <div class="space-vignette"></div>
+      </div>
+      <div class="planet-overlays" id="planetOverlays" aria-hidden="true"></div>
+
+      <section class="status" aria-label="状态栏">
+        <img class="bg" src="https://www.figma.com/api/mcp/asset/f4178f60-bea9-4a5e-997d-38be9c5c539a" alt="" />
+        <div class="time">9:41</div>
+        <img class="signal" src="https://www.figma.com/api/mcp/asset/053e871c-3054-4b97-a5fb-d37c5a35efbb" alt="" />
+        <img class="wifi" src="https://www.figma.com/api/mcp/asset/2ba8d83e-edf5-468e-9008-f5485baa6e35" alt="" />
+        <div class="battery" aria-hidden="true">
+          <div class="border"></div>
+          <img class="cap" src="https://www.figma.com/api/mcp/asset/98b53cac-c55a-42dc-991a-14c448eba3c0" alt="" />
+          <div class="capacity"></div>
+        </div>
+      </section>
+
+      <img class="back" src="https://www.figma.com/api/mcp/asset/a8b22c1f-05a4-4fb0-9258-69809de70f50" alt="返回" />
+      <div class="brand">得物星宇宙</div>
+
+      <div class="hero-title" aria-label="活动标题">
+        <span class="part-1">点亮星球赢</span>
+        <span class="part-2"><span class="big">10万份</span><span class="small">免单</span></span>
+      </div>
+
+      <section class="progress" aria-label="活动进度">
+        <div class="progress-copy">
+          <span>探测8个星球，瓜分免单福袋</span>
+          <span class="sep"></span>
+          <span>余2000份</span>
+        </div>
+        <div class="progress-track">
+          <img class="progress-ball" src="https://www.figma.com/api/mcp/asset/bc087e5d-446b-4f1f-a922-e00f9b495b43" alt="" />
+        </div>
+      </section>
+
+      <aside class="side-btn prizes" aria-label="我的奖品">
+        <span>我</span>
+        <span>的</span>
+        <span>奖</span>
+        <span>品</span>
+      </aside>
+
+      <aside class="side-btn stars" aria-label="入驻明星">
+        <span>入</span>
+        <span>驻</span>
+        <span>明</span>
+        <span>星</span>
+      </aside>
+
+      <div class="ticker">*喵抽中迪丽热巴专属…</div>
+
+      <div class="orb-btn task" aria-label="做任务得次数">
+        <img src="https://www.figma.com/api/mcp/asset/f5dbea14-f062-48cf-b9fa-7c9f6ac00f5d" alt="" />
+        <span class="txt line-1">做任务</span>
+        <span class="txt line-2">得次数</span>
+      </div>
+
+      <button class="launch" id="awakenButton" type="button" aria-label="探测星球">
+        <span class="dream-glow" aria-hidden="true"></span>
+        <img class="frame" src="https://www.figma.com/api/mcp/asset/34076731-2480-479e-88b1-abc57a8d8521" alt="" />
+        <div class="label">探测星球</div>
+      </button>
+
+      <div class="orb-btn share" aria-label="分享加速">
+        <img src="https://www.figma.com/api/mcp/asset/f5dbea14-f062-48cf-b9fa-7c9f6ac00f5d" alt="" />
+        <span class="txt">分享<br />加速</span>
+      </div>
+
+      <section class="unlock-panel" aria-label="待解锁星球">
+        <div class="unlock-header">
+          <img src="https://www.figma.com/api/mcp/asset/290bf5e4-cbc4-4583-a888-fb0475af2ab1" alt="" />
+          <span>待解锁星球</span>
+        </div>
+
+        <div class="cards">
+          <div class="card first">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card second dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/74d2c003-6165-404a-8841-96f3832b485a" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card third dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/691e2c94-0caf-46c0-84bc-97c9bcf4662e" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card fourth dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/3a86518b-104c-4881-bb35-62c3c6d91493" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card fifth dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/d3b9880a-cb7c-4038-94c0-ac6fcf860ec0" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card sixth dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/f5af4ed3-6501-4473-bce0-0950bb5b3b19" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card small dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/3a86518b-104c-4881-bb35-62c3c6d91493" alt="" />
+            <div class="shade"></div>
+          </div>
+
+          <div class="card tiny dark">
+            <img class="base" src="https://www.figma.com/api/mcp/asset/950dffd9-6e99-4df4-b608-bd6f7fa8a8fd" alt="" />
+            <img class="topper" src="https://www.figma.com/api/mcp/asset/f5af4ed3-6501-4473-bce0-0950bb5b3b19" alt="" />
+            <div class="shade"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+
+      let scene, camera, renderer, composer, controls;
+      let planets = [];
+      let overlayContainer = null;
+      let particleSpriteTexture = null;
+      let sparkleStarTexture = null;
+      let orbitMistTexture = null;
+      let auroraTexture = null;
+      let auroraSheets = [];
+      let twinkleStars = [];
+      const orbitOriginalRotations = new Map();
+      const projectedPoint = new THREE.Vector3();
+      const projectedCenter = new THREE.Vector3();
+      const projectedEdge = new THREE.Vector3();
+      const focusSpeed = 0.08;
+      let isFocusing = false;
+      let targetPlanet = null;
+      let focusStartAngle = 0;
+      let focusTargetAngle = 0;
+      let cameraAngle = 0.06;
+      let desiredCameraAngle = 0.06;
+      let cameraTilt = 24;
+      let desiredCameraTilt = 24;
+      let velocity = 0;
+      let autoBlend = 1;
+      let lastInteractionTime = 0;
+      const dragState = {
+        active: false,
+        moved: false,
+        startX: 0,
+        startY: 0,
+        startAngle: 0,
+        startTilt: 0,
+        lastX: 0,
+        lastY: 0,
+        lastTime: 0
+      };
+      let originalCameraPos;
+      let originalControlsTarget;
+      let focusViewDirection = null;
+      let activeAwakening = null;
+      let activeBurst = null;
+      let queuedAwakening = null;
+      let awakenButton = null;
+      const debugParams = new URLSearchParams(window.location.search);
+
+      const moonTextures = [
+        { name: "月球", map: "https://threejs.org/examples/textures/planets/moon_1024.jpg" },
+        { name: "月球表面", map: "https://threejs.org/examples/textures/planets/moon_1k.jpg" }
+      ];
+
+      const colorfulPlanetsConfig = [
+        { name: "奶油土星", color: 0xf6e5b3, emissive: 0x5d4b2d, roughness: 0.82, metalness: 0.03 },
+        { name: "雾蓝水星", color: 0xa8c7ff, emissive: 0x263d73, roughness: 0.84, metalness: 0.02 },
+        { name: "珊瑚火星", color: 0xe78672, emissive: 0x61283a, roughness: 0.83, metalness: 0.02 },
+        { name: "琥珀金星", color: 0xeeb26c, emissive: 0x6e4227, roughness: 0.8, metalness: 0.03 },
+        { name: "蜜桃木星", color: 0xe6ae7a, emissive: 0x6f4937, roughness: 0.82, metalness: 0.02 },
+        { name: "月砂星球", color: 0xd8bc8f, emissive: 0x544331, roughness: 0.86, metalness: 0.02 },
+        { name: "天青天王", color: 0x8fd7f2, emissive: 0x2d5770, roughness: 0.84, metalness: 0.02 },
+        { name: "晨雾海王", color: 0x8ba3ff, emissive: 0x26357d, roughness: 0.84, metalness: 0.02 },
+        { name: "玫瑰晨曦", color: 0xf0b0a7, emissive: 0x6d4252, roughness: 0.82, metalness: 0.02 },
+        { name: "香槟云海", color: 0xf1d8a5, emissive: 0x66523a, roughness: 0.82, metalness: 0.02 }
+      ];
+      const dreamPalette = [0xf6e5b3, 0xeeb26c, 0xa8c7ff, 0xe78672, 0xe6ae7a, 0x8fd7f2];
+      const GOLDEN_RATIO = 0.618033988749895;
+      const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+      const TUNNEL_MAJOR_RADIUS = 548;
+      const TUNNEL_MINOR_RADIUS = 132;
+      const TUNNEL_CENTER_Z = -520;
+      const TUNNEL_CENTER_Y = 18;
+      const TUNNEL_ANGLE_OFFSET = -0.1;
+      const TUNNEL_LOOK_AHEAD = 0.18;
+      const TUNNEL_UP_TILT = 24;
+      const TUNNEL_DRAG_SENSITIVITY = 0.0012;
+      const TUNNEL_VERTICAL_SENSITIVITY = 0.12;
+      const TUNNEL_DRAG_THRESHOLD = 4;
+      const TUNNEL_TILT_MIN = -10;
+      const TUNNEL_TILT_MAX = 74;
+      const TUNNEL_INERTIA_DECAY = 0.92;
+      const TUNNEL_INERTIA_STOP = 0.00016;
+      const TUNNEL_INERTIA_MAX = 0.02;
+      const TUNNEL_AUTO_CRUISE_SPEED = 0.0035;
+      const TUNNEL_AUTO_RESUME_DELAY = 1800;
+      const TUNNEL_AUTO_BLEND_RATE = 1.8;
+      const TUNNEL_FOCUS_STOP_BEFORE = 0.16;
+      const TUNNEL_FOCUS_RADIUS_EXTRA = 168;
+      const celebrityProfiles = [
+        { name: "曾舜晞×帕莎", avatar: "https://www.figma.com/api/mcp/asset/691e2c94-0caf-46c0-84bc-97c9bcf4662e" },
+        { name: "迪丽热巴×高缇耶", avatar: "https://www.figma.com/api/mcp/asset/74d2c003-6165-404a-8841-96f3832b485a" },
+        { name: "刘宇宁×GENTLE", avatar: "https://www.figma.com/api/mcp/asset/3a86518b-104c-4881-bb35-62c3c6d91493" },
+        { name: "陈哲远×PRSR", avatar: "https://www.figma.com/api/mcp/asset/d3b9880a-cb7c-4038-94c0-ac6fcf860ec0" },
+        { name: "王鹤棣×暴龙", avatar: "https://www.figma.com/api/mcp/asset/f5af4ed3-6501-4473-bce0-0950bb5b3b19" }
+      ];
+
+      function torusPoint(theta, phi, majorRadius, minorRadius) {
+        const rCosPhi = minorRadius * Math.cos(phi);
+        return {
+          x: (majorRadius + rCosPhi) * Math.cos(theta),
+          y: minorRadius * Math.sin(phi),
+          z: (majorRadius + rCosPhi) * Math.sin(theta)
+        };
+      }
+
+      function pathPoint(theta, majorRadius) {
+        return {
+          x: majorRadius * Math.cos(theta),
+          y: TUNNEL_CENTER_Y,
+          z: TUNNEL_CENTER_Z + majorRadius * Math.sin(theta)
+        };
+      }
+
+      function normalizeAngleDiff(diff) {
+        let d = diff % (Math.PI * 2);
+        if (d > Math.PI) d -= Math.PI * 2;
+        if (d < -Math.PI) d += Math.PI * 2;
+        return d;
+      }
+
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function adjustColorHsl(color, { hueShift = 0, saturationScale = 1, lightnessOffset = 0 } = {}) {
+        const hsl = { h: 0, s: 0, l: 0 };
+        color.getHSL(hsl);
+        const adjusted = new THREE.Color();
+        adjusted.setHSL(
+          (hsl.h + hueShift + 1) % 1,
+          clamp(hsl.s * saturationScale, 0.08, 1),
+          clamp(hsl.l + lightnessOffset, 0.06, 0.9)
+        );
+        return adjusted;
+      }
+
+      function colorToCss(color, alpha = 1) {
+        const r = Math.round(clamp(color.r, 0, 1) * 255);
+        const g = Math.round(clamp(color.g, 0, 1) * 255);
+        const b = Math.round(clamp(color.b, 0, 1) * 255);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      function createAwakenTexture(baseColor) {
+        const width = 1536;
+        const height = 768;
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        const mixColors = (a, b, t) => a.clone().lerp(b, clamp(t, 0, 1));
+
+        const pearl = new THREE.Color(0xfffbef);
+        const haze = new THREE.Color(0xd8d9ff);
+        const shadowInk = new THREE.Color(0x45306e);
+        const cream = mixColors(adjustColorHsl(baseColor, { saturationScale: 0.58, lightnessOffset: 0.18 }), pearl, 0.42);
+        const topLight = mixColors(adjustColorHsl(baseColor, { saturationScale: 0.46, lightnessOffset: 0.28 }), pearl, 0.58);
+        const midBand = mixColors(adjustColorHsl(baseColor, { saturationScale: 0.62, lightnessOffset: 0.08 }), haze, 0.1);
+        const lowerBand = mixColors(adjustColorHsl(baseColor, { hueShift: -0.01, saturationScale: 0.7, lightnessOffset: -0.02 }), shadowInk, 0.12);
+        const deepShadow = mixColors(adjustColorHsl(baseColor, { saturationScale: 0.74, lightnessOffset: -0.24 }), shadowInk, 0.26);
+        const swirlTint = mixColors(adjustColorHsl(baseColor, { hueShift: 0.015, saturationScale: 0.48, lightnessOffset: 0.18 }), pearl, 0.34);
+        const warmWhisper = mixColors(adjustColorHsl(baseColor, { hueShift: 0.022, saturationScale: 0.56, lightnessOffset: 0.08 }), pearl, 0.22);
+
+        const hash = (x, y) => {
+          const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+          return v - Math.floor(v);
+        };
+
+        const smoothNoise = (x, y) => {
+          const x0 = Math.floor(x);
+          const y0 = Math.floor(y);
+          const xf = x - x0;
+          const yf = y - y0;
+          const u = xf * xf * (3 - 2 * xf);
+          const v = yf * yf * (3 - 2 * yf);
+          const n00 = hash(x0, y0);
+          const n10 = hash(x0 + 1, y0);
+          const n01 = hash(x0, y0 + 1);
+          const n11 = hash(x0 + 1, y0 + 1);
+          return (
+            n00 * (1 - u) * (1 - v) +
+            n10 * u * (1 - v) +
+            n01 * (1 - u) * v +
+            n11 * u * v
+          );
+        };
+
+        const fractalNoise = (x, y, octaves = 4) => {
+          let value = 0;
+          let amplitude = 0.5;
+          let frequency = 1;
+          let totalAmplitude = 0;
+          for (let i = 0; i < octaves; i++) {
+            value += smoothNoise(x * frequency, y * frequency) * amplitude;
+            totalAmplitude += amplitude;
+            amplitude *= 0.5;
+            frequency *= 2;
+          }
+          return value / totalAmplitude;
+        };
+
+        const background = ctx.createLinearGradient(0, 0, 0, height);
+        background.addColorStop(0, colorToCss(topLight, 1));
+        background.addColorStop(0.22, colorToCss(cream, 0.98));
+        background.addColorStop(0.56, colorToCss(midBand, 0.96));
+        background.addColorStop(0.84, colorToCss(lowerBand, 0.96));
+        background.addColorStop(1, colorToCss(deepShadow, 1));
+        ctx.fillStyle = background;
+        ctx.fillRect(0, 0, width, height);
+
+        for (let y = 0; y < height; y += 3) {
+          const ny = y / height;
+          const broadBands = 0.5 + 0.5 * Math.sin(ny * Math.PI * 6.2 + fractalNoise(0, ny * 2.2, 3) * 1.8);
+          const fineBands = 0.5 + 0.5 * Math.sin(ny * Math.PI * 15 + fractalNoise(0, ny * 6, 2) * 2.8);
+          const bandMix = clamp(broadBands * 0.78 + fineBands * 0.22, 0, 1);
+
+          let rowColor;
+          if (bandMix < 0.18) rowColor = deepShadow;
+          else if (bandMix < 0.38) rowColor = lowerBand;
+          else if (bandMix < 0.68) rowColor = midBand;
+          else if (bandMix < 0.86) rowColor = cream;
+          else rowColor = topLight;
+
+          const softness = 0.64 + fractalNoise(ny * 1.2, ny * 3.6, 3) * 0.1;
+          ctx.fillStyle = colorToCss(rowColor, softness);
+          ctx.fillRect(0, y, width, 3);
+        }
+
+        for (let i = 0; i < 18; i++) {
+          const startX = width * (0.12 + (i * 0.043) % 0.72);
+          const startY = height * (0.16 + (i * 0.059) % 0.58);
+          const length = width * (0.08 + (i % 5) * 0.028);
+          const bend = 8 + (i % 4) * 4;
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.bezierCurveTo(
+            startX + length * 0.22,
+            startY - bend,
+            startX + length * 0.66,
+            startY + bend * 0.8,
+            startX + length,
+            startY + bend * 0.22
+          );
+          ctx.strokeStyle = colorToCss(i % 3 === 0 ? swirlTint : warmWhisper, 0.18 + (i % 3) * 0.035);
+          ctx.lineWidth = 1 + (i % 2) * 0.45;
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+
+        const grain = ctx.createImageData(width, height);
+        for (let i = 0; i < grain.data.length; i += 4) {
+          const value = 140 + Math.random() * 84;
+          grain.data[i] = value;
+          grain.data[i + 1] = value;
+          grain.data[i + 2] = value;
+          grain.data[i + 3] = 6 + Math.random() * 14;
+        }
+        const grainCanvas = document.createElement("canvas");
+        grainCanvas.width = width;
+        grainCanvas.height = height;
+        grainCanvas.getContext("2d").putImageData(grain, 0, 0);
+        ctx.save();
+        ctx.globalCompositeOperation = "soft-light";
+        ctx.globalAlpha = 0.05;
+        ctx.drawImage(grainCanvas, 0, 0);
+        ctx.restore();
+
+        const highlight = ctx.createRadialGradient(width * 0.28, height * 0.18, 0, width * 0.28, height * 0.18, width * 0.48);
+        highlight.addColorStop(0, "rgba(255,255,255,0.34)");
+        highlight.addColorStop(0.34, "rgba(255,247,225,0.18)");
+        highlight.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = highlight;
+        ctx.fillRect(0, 0, width, height);
+
+        const rim = ctx.createRadialGradient(width * 0.28, height * 0.18, width * 0.08, width * 0.38, height * 0.32, width * 0.54);
+        rim.addColorStop(0, "rgba(255,255,255,0)");
+        rim.addColorStop(0.64, "rgba(255,246,220,0)");
+        rim.addColorStop(0.82, "rgba(255,251,236,0.16)");
+        rim.addColorStop(0.94, "rgba(255,255,255,0.28)");
+        rim.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = rim;
+        ctx.fillRect(0, 0, width, height);
+
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.wrapS = THREE.ClampToEdgeWrapping;
+        texture.wrapT = THREE.ClampToEdgeWrapping;
+        texture.repeat.set(1, 1);
+        texture.needsUpdate = true;
+        return texture;
+      }
+
+      function attachAwakenTextureLayer(planet, baseColor) {
+        planet.userData.awakenTexture = createAwakenTexture(baseColor);
+        planet.userData.baseTexture = planet.material.map || null;
+      }
+
+      function computeTunnelLookAt(angle) {
+        const ahead = angle + TUNNEL_LOOK_AHEAD;
+        const target = pathPoint(ahead, TUNNEL_MAJOR_RADIUS);
+        return new THREE.Vector3(target.x, cameraTilt, target.z);
+      }
+
+      function updateTunnelCamera() {
+        const targetRingRadius = targetPlanet
+          ? Math.hypot(targetPlanet.position.x, targetPlanet.position.z - TUNNEL_CENTER_Z)
+          : TUNNEL_MAJOR_RADIUS;
+        const focusRadius = targetPlanet
+          ? Math.max(
+              TUNNEL_MAJOR_RADIUS + TUNNEL_FOCUS_RADIUS_EXTRA + Math.min(54, targetPlanet.userData.size * 1.4),
+              targetRingRadius + targetPlanet.userData.size + 92
+            )
+          : TUNNEL_MAJOR_RADIUS;
+        const tunnelRadius = focusRadius;
+        const pos = pathPoint(cameraAngle, tunnelRadius);
+        const tunnelLookAt = computeTunnelLookAt(cameraAngle);
+        const lookAt = targetPlanet
+          ? tunnelLookAt.lerp(
+              new THREE.Vector3(
+                targetPlanet.position.x,
+                targetPlanet.position.y + targetPlanet.userData.size * 0.04,
+                targetPlanet.position.z
+              ),
+              isFocusing ? 0.9 : 0.84
+            )
+          : tunnelLookAt;
+        camera.position.set(pos.x, pos.y, pos.z);
+        controls.target.copy(lookAt);
+        camera.lookAt(lookAt);
+      }
+
+      function buildTorusLayouts(count, {
+        majorRadius = TUNNEL_MAJOR_RADIUS,
+        minorRadius = TUNNEL_MINOR_RADIUS,
+        zOffset = TUNNEL_CENTER_Z,
+        yOffset = TUNNEL_CENTER_Y,
+        angleOffset = TUNNEL_ANGLE_OFFSET,
+        sizeBase = 7.8,
+        sizeVariance = 5.1,
+        textureOffset = 0
+      } = {}) {
+        return Array.from({ length: count }, (_, index) => {
+          const theta = angleOffset + (index / count) * Math.PI * 2;
+          const phi = index * GOLDEN_ANGLE;
+          const rFraction = 0.3 + ((index * GOLDEN_RATIO) % 1) * 0.45;
+          const point = torusPoint(theta, phi, majorRadius, minorRadius * rFraction);
+          const scaleRatio = (index * GOLDEN_RATIO) % 1;
+          const x = point.x;
+          const y = yOffset + point.y;
+          const z = zOffset + point.z;
+          const size = sizeBase + scaleRatio * sizeVariance;
+          return {
+            x: Number(x.toFixed(2)),
+            y: Number(y.toFixed(2)),
+            z: Number(z.toFixed(2)),
+            size: Number(size.toFixed(2)),
+            textureIndex: (index + textureOffset) % 2
+          };
+        });
+      }
+
+      const torusLayouts = buildTorusLayouts(20);
+
+      const featuredMoonLayouts = torusLayouts.slice(0, 6).map((layout, index) => ({
+        ...layout,
+        size: Number((index === 0 ? 18.8 : layout.size).toFixed(2))
+      }));
+
+      const supplementalMoonLayouts = torusLayouts.slice(6, 12);
+
+      const depthMoonLayouts = torusLayouts.slice(12, 15).map((layout) => ({
+        ...layout,
+        z: Number((layout.z - 90).toFixed(2)),
+        size: Number((layout.size * 0.92).toFixed(2))
+      }));
+
+      const accentPlanetLayouts = torusLayouts.slice(15, 17).map((layout, index) => ({
+        ...layout,
+        size: Number((layout.size * 0.95).toFixed(2)),
+        colorIndex: index % colorfulPlanetsConfig.length
+      }));
+
+      const supplementalAccentLayouts = torusLayouts.slice(17, 20).map((layout, index) => ({
+        ...layout,
+        size: Number((layout.size * 0.9).toFixed(2)),
+        colorIndex: (index + 4) % colorfulPlanetsConfig.length
+      }));
+
+      function init() {
+        const container = document.getElementById("space-bg");
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 5000);
+        const cameraPathPos = pathPoint(cameraAngle, TUNNEL_MAJOR_RADIUS);
+        const lookAheadPos = computeTunnelLookAt(cameraAngle);
+        camera.position.set(cameraPathPos.x, cameraPathPos.y, cameraPathPos.z);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 2.0;
+        renderer.setClearColor(0x000000, 0);
+        container.prepend(renderer.domElement);
+
+        createStarField();
+        setupLights();
+        awakenButton = document.getElementById("awakenButton");
+        overlayContainer = document.getElementById("planetOverlays");
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = false;
+        controls.minDistance = 32;
+        controls.maxDistance = 396;
+        controls.enablePan = false;
+        controls.enableZoom = false;
+        controls.enableRotate = false;
+        controls.target.set(lookAheadPos.x, lookAheadPos.y, lookAheadPos.z);
+        originalCameraPos = camera.position.clone();
+        originalControlsTarget = controls.target.clone();
+        lastInteractionTime = performance.now();
+
+        loadMoonTextures().then((moonTexturesLoaded) => {
+          createAllPlanets(moonTexturesLoaded);
+          positionScreenAnchors();
+          createPlanetStars();
+          createPlanetOrbits();
+          setupEventListeners();
+          if (awakenButton) awakenButton.addEventListener("click", triggerRandomAwakening);
+          if (debugParams.get("debugAwaken") === "1") {
+            setTimeout(() => {
+              triggerRandomAwakening();
+            }, 240);
+          }
+        });
+
+        window.addEventListener("resize", resizeRenderer);
+        animate();
+      }
+
+      function resizeRenderer() {
+        const container = document.getElementById("space-bg");
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+        if (composer) composer.setSize(width, height);
+      }
+
+      function getParticleSpriteTexture() {
+        if (particleSpriteTexture) return particleSpriteTexture;
+        const size = 96;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        gradient.addColorStop(0, "rgba(255,255,255,1)");
+        gradient.addColorStop(0.28, "rgba(255,255,255,0.95)");
+        gradient.addColorStop(0.58, "rgba(255,255,255,0.4)");
+        gradient.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, size, size);
+
+        particleSpriteTexture = new THREE.CanvasTexture(canvas);
+        particleSpriteTexture.needsUpdate = true;
+        return particleSpriteTexture;
+      }
+
+      function getSparkleStarTexture() {
+        if (sparkleStarTexture) return sparkleStarTexture;
+        const size = 192;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const cx = size / 2;
+        const cy = size / 2;
+
+        const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.34);
+        glow.addColorStop(0, "rgba(255,255,255,0.82)");
+        glow.addColorStop(0.12, "rgba(255,250,240,0.42)");
+        glow.addColorStop(0.26, "rgba(255,241,214,0.16)");
+        glow.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, size, size);
+
+        const drawDiamond = (radiusX, radiusY, alpha) => {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - radiusY);
+          ctx.lineTo(cx + radiusX, cy);
+          ctx.lineTo(cx, cy + radiusY);
+          ctx.lineTo(cx - radiusX, cy);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(255,252,245,${alpha})`;
+          ctx.fill();
+        };
+
+        drawDiamond(size * 0.045, size * 0.42, 1);
+        drawDiamond(size * 0.42, size * 0.045, 1);
+        drawDiamond(size * 0.024, size * 0.2, 0.72);
+        drawDiamond(size * 0.2, size * 0.024, 0.72);
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.022, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,1)";
+        ctx.fill();
+
+        sparkleStarTexture = new THREE.CanvasTexture(canvas);
+        sparkleStarTexture.colorSpace = THREE.SRGBColorSpace;
+        sparkleStarTexture.needsUpdate = true;
+        return sparkleStarTexture;
+      }
+
+      function getOrbitMistTexture() {
+        if (orbitMistTexture) return orbitMistTexture;
+        const width = 1024;
+        const height = 320;
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        const centerY = height / 2;
+
+        const fade = ctx.createLinearGradient(0, 0, 0, height);
+        fade.addColorStop(0, "rgba(255,255,255,0)");
+        fade.addColorStop(0.1, "rgba(255,255,255,0.012)");
+        fade.addColorStop(0.28, "rgba(255,255,255,0.08)");
+        fade.addColorStop(0.42, "rgba(255,255,255,0.16)");
+        fade.addColorStop(0.5, "rgba(255,255,255,0.22)");
+        fade.addColorStop(0.58, "rgba(255,255,255,0.16)");
+        fade.addColorStop(0.72, "rgba(255,255,255,0.08)");
+        fade.addColorStop(0.9, "rgba(255,255,255,0.012)");
+        fade.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, 0, width, height);
+
+        for (let x = 0; x < width; x += 5) {
+          const nx = x / width;
+          const bandNoise = Math.sin(nx * Math.PI * 3.1) * 0.5 + Math.sin(nx * Math.PI * 8.4 + 0.8) * 0.24;
+          const drift = Math.sin(nx * Math.PI * 1.7 + 1.2) * 16;
+          const localHeight = height * (0.24 + (Math.sin(nx * Math.PI * 5.4 + 0.4) * 0.5 + 0.5) * 0.11);
+          const alpha = 0.012 + Math.random() * 0.014;
+          ctx.beginPath();
+          ctx.ellipse(
+            x,
+            centerY + drift + bandNoise * 16,
+            28 + Math.random() * 26,
+            localHeight,
+            0,
+            0,
+            Math.PI * 2
+          );
+          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        for (let i = 0; i < 220; i++) {
+          const cutX = Math.random() * width;
+          const cutY = centerY + (Math.random() - 0.5) * height * 0.5;
+          const cutW = 18 + Math.random() * 52;
+          const cutH = 10 + Math.random() * 30;
+          ctx.beginPath();
+          ctx.ellipse(cutX, cutY, cutW, cutH, Math.random() * Math.PI, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(0,0,0,${0.035 + Math.random() * 0.05})`;
+          ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.filter = "blur(18px)";
+        ctx.globalAlpha = 0.72;
+        ctx.drawImage(canvas, 0, 0);
+        ctx.restore();
+
+        orbitMistTexture = new THREE.CanvasTexture(canvas);
+        orbitMistTexture.colorSpace = THREE.SRGBColorSpace;
+        orbitMistTexture.wrapS = THREE.RepeatWrapping;
+        orbitMistTexture.wrapT = THREE.ClampToEdgeWrapping;
+        orbitMistTexture.needsUpdate = true;
+        return orbitMistTexture;
+      }
+
+      function getCloudMistTexture() {
+        const width = 320;
+        const height = 160;
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, width, height);
+
+        const blobs = [
+          { x: 0.18, y: 0.54, rx: 0.14, ry: 0.18, alpha: 0.09 },
+          { x: 0.34, y: 0.44, rx: 0.2, ry: 0.22, alpha: 0.14 },
+          { x: 0.54, y: 0.56, rx: 0.22, ry: 0.2, alpha: 0.12 },
+          { x: 0.74, y: 0.48, rx: 0.16, ry: 0.16, alpha: 0.08 }
+        ];
+
+        blobs.forEach((blob) => {
+          const gradient = ctx.createRadialGradient(
+            width * blob.x,
+            height * blob.y,
+            0,
+            width * blob.x,
+            height * blob.y,
+            width * blob.rx
+          );
+          gradient.addColorStop(0, `rgba(255,255,255,${blob.alpha})`);
+          gradient.addColorStop(0.5, `rgba(255,255,255,${blob.alpha * 0.55})`);
+          gradient.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = gradient;
+          ctx.fillRect(
+            width * (blob.x - blob.rx * 1.4),
+            height * (blob.y - blob.ry * 1.5),
+            width * blob.rx * 2.8,
+            height * blob.ry * 3
+          );
+        });
+
+        for (let i = 0; i < 28; i++) {
+          const x = Math.random() * width;
+          const y = height * (0.34 + Math.random() * 0.32);
+          const gradient = ctx.createRadialGradient(x, y, 0, x, y, 14 + Math.random() * 28);
+          gradient.addColorStop(0, `rgba(255,255,255,${0.01 + Math.random() * 0.012})`);
+          gradient.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = gradient;
+          ctx.fillRect(x - 40, y - 40, 80, 80);
+        }
+
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.needsUpdate = true;
+        return texture;
+      }
+
+      function getAuroraTexture() {
+        if (auroraTexture) return auroraTexture;
+        const width = 3072;
+        const height = 896;
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+
+        const wash = ctx.createLinearGradient(0, height * 0.9, 0, height * 0.02);
+        wash.addColorStop(0, "rgba(0,0,0,0)");
+        wash.addColorStop(0.12, "rgba(1,194,195,0.012)");
+        wash.addColorStop(0.26, "rgba(8,154,164,0.026)");
+        wash.addColorStop(0.42, "rgba(18,214,208,0.082)");
+        wash.addColorStop(0.62, "rgba(12,172,182,0.05)");
+        wash.addColorStop(0.9, "rgba(6,86,116,0.014)");
+        wash.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = wash;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.globalCompositeOperation = "screen";
+        const band = ctx.createLinearGradient(0, 0, width, 0);
+        band.addColorStop(0, "rgba(0,0,0,0)");
+        band.addColorStop(0.1, "rgba(1,194,195,0.04)");
+        band.addColorStop(0.28, "rgba(18,220,214,0.1)");
+        band.addColorStop(0.5, "rgba(168,255,238,0.16)");
+        band.addColorStop(0.72, "rgba(24,224,218,0.1)");
+        band.addColorStop(0.9, "rgba(1,194,195,0.03)");
+        band.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = band;
+        ctx.fillRect(0, height * 0.34, width, height * 0.24);
+
+        for (let i = 0; i < 18; i++) {
+          const x = width * (0.08 + i / 17 * 0.84) + (Math.random() - 0.5) * 100;
+          const glowWidth = 760 + Math.random() * 1040;
+          const glow = ctx.createRadialGradient(x, height * 0.54, 0, x, height * 0.52, glowWidth);
+          glow.addColorStop(0, "rgba(188,255,246,0.12)");
+          glow.addColorStop(0.22, "rgba(96,242,230,0.08)");
+          glow.addColorStop(0.54, "rgba(1,194,195,0.032)");
+          glow.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = glow;
+          ctx.fillRect(x - glowWidth, height * 0.02, glowWidth * 2, height * 0.94);
+        }
+        ctx.globalCompositeOperation = "destination-in";
+
+        const fade = ctx.createLinearGradient(0, 0, 0, height);
+        fade.addColorStop(0, "rgba(0,0,0,0)");
+        fade.addColorStop(0.08, "rgba(255,255,255,0.03)");
+        fade.addColorStop(0.18, "rgba(255,255,255,0.1)");
+        fade.addColorStop(0.44, "rgba(255,255,255,0.34)");
+        fade.addColorStop(0.58, "rgba(255,255,255,0.14)");
+        fade.addColorStop(0.68, "rgba(255,255,255,0.045)");
+        fade.addColorStop(0.78, "rgba(255,255,255,0.008)");
+        fade.addColorStop(0.9, "rgba(0,0,0,0)");
+        fade.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, 0, width, height);
+
+        const horizontalFade = ctx.createLinearGradient(0, 0, width, 0);
+        horizontalFade.addColorStop(0, "rgba(0,0,0,0)");
+        horizontalFade.addColorStop(0.08, "rgba(255,255,255,0.04)");
+        horizontalFade.addColorStop(0.18, "rgba(255,255,255,0.1)");
+        horizontalFade.addColorStop(0.5, "rgba(255,255,255,0.42)");
+        horizontalFade.addColorStop(0.82, "rgba(255,255,255,0.1)");
+        horizontalFade.addColorStop(0.92, "rgba(255,255,255,0.04)");
+        horizontalFade.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = horizontalFade;
+        ctx.fillRect(0, 0, width, height);
+        ctx.globalCompositeOperation = "source-over";
+
+        auroraTexture = new THREE.CanvasTexture(canvas);
+        auroraTexture.wrapS = THREE.MirroredRepeatWrapping;
+        auroraTexture.wrapT = THREE.ClampToEdgeWrapping;
+        auroraTexture.needsUpdate = true;
+        return auroraTexture;
+      }
+
+      function createSingleLineOrbit(planet, color, baseRadius) {
+        const orbitCount = planet.userData.size >= 32 ? 3 : planet.userData.size >= 16 ? 2 : 1;
+        const orbitPalette = [
+          new THREE.Color(0xf7f7fa),
+          new THREE.Color(0xe7e7ee),
+          new THREE.Color(0xd6d6e0)
+        ];
+        const tiltX = THREE.MathUtils.degToRad(10 + (planet.userData.id % 4) * 2.6);
+        const tiltZ = THREE.MathUtils.degToRad(-8 + (planet.userData.id % 5) * 4);
+        const eccentricity = 0.94 + (planet.userData.id % 3) * 0.018;
+
+        orbitOriginalRotations.set(planet, []);
+
+        for (let i = 0; i < orbitCount; i++) {
+          const baseRingMultiplier = planet.userData.size >= 80 ? 1.08 : planet.userData.size >= 28 ? 1.1 : planet.userData.size >= 16 ? 1.12 : 1.14;
+          const ringGap = planet.userData.size >= 80 ? 7.2 : planet.userData.size >= 28 ? 5.8 : planet.userData.size >= 16 ? 4.1 : 3;
+          const orbitRadiusX = baseRadius * baseRingMultiplier + i * ringGap;
+          const orbitRadiusZ = orbitRadiusX * eccentricity;
+          const orbitGeometry = new THREE.BufferGeometry();
+          const points = [];
+          const segmentCount = 160;
+          for (let j = 0; j <= segmentCount; j++) {
+            const angle = (j / segmentCount) * Math.PI * 2;
+            points.push(
+              new THREE.Vector3(
+                Math.cos(angle) * orbitRadiusX,
+                0,
+                Math.sin(angle) * orbitRadiusZ
+              )
+            );
+          }
+          orbitGeometry.setFromPoints(points);
+
+          const hazeOrbit = new THREE.LineLoop(
+            orbitGeometry,
+            new THREE.LineBasicMaterial({
+              color: orbitPalette[i % orbitPalette.length],
+              transparent: true,
+              opacity: 0.036 - i * 0.008,
+              linewidth: 1,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending
+            })
+          );
+          hazeOrbit.scale.set(1.008, 1, 1.008);
+          hazeOrbit.renderOrder = 1;
+
+          const orbit = new THREE.LineLoop(
+            orbitGeometry,
+            new THREE.LineBasicMaterial({
+              color: orbitPalette[i % orbitPalette.length],
+              transparent: true,
+              opacity: 0.26 - i * 0.045,
+              linewidth: 1,
+              depthWrite: false
+            })
+          );
+          orbit.renderOrder = 2;
+          const originalRotation = {
+            x: tiltX + i * 0.008,
+            z: tiltZ - i * 0.009
+          };
+          hazeOrbit.rotation.x = originalRotation.x;
+          hazeOrbit.rotation.z = originalRotation.z;
+          orbit.rotation.x = originalRotation.x;
+          orbit.rotation.z = originalRotation.z;
+          orbitOriginalRotations.get(planet).push({ orbit: hazeOrbit, rotation: originalRotation });
+          orbitOriginalRotations.get(planet).push({ orbit, rotation: originalRotation });
+
+          planet.add(hazeOrbit);
+          planet.add(orbit);
+          if (!planet.userData.orbits) planet.userData.orbits = [];
+          planet.userData.orbits.push(hazeOrbit);
+          planet.userData.orbits.push(orbit);
+          planet.userData.orbitSpeed = (Math.random() - 0.5) * 0.0012;
+        }
+      }
+
+      function createPlanetOrbits() {
+        planets.forEach((planet) => {
+          const orbitColor = planet.userData.orbitColor || (planet.userData.name.includes("月球") ? 0xf3f3f7 : 0xe0e0e0);
+          createSingleLineOrbit(planet, orbitColor, planet.userData.size * 1.1);
+        });
+      }
+
+      function restoreOrbitRotation(planet) {
+        if (!orbitOriginalRotations.has(planet)) return;
+        const orbitRotations = orbitOriginalRotations.get(planet);
+        planet.userData.orbits.forEach((orbit, index) => {
+          if (orbitRotations[index]) {
+            orbit.rotation.x = orbitRotations[index].rotation.x;
+            orbit.rotation.z = orbitRotations[index].rotation.z;
+          }
+        });
+      }
+
+      function createPlanetStars() {
+        planets.forEach((planet) => {
+          const starCount = Math.floor(Math.random() * 3) + 1;
+          const starGeometry = new THREE.BufferGeometry();
+          const starPositions = new Float32Array(starCount * 3);
+          const starColors = new Float32Array(starCount * 3);
+
+          for (let i = 0; i < starCount * 3; i += 3) {
+            const distance = Math.random() * 8 + 8;
+            const angle1 = Math.random() * Math.PI * 2;
+            const angle2 = Math.random() * Math.PI * 2;
+            starPositions[i] = planet.position.x + Math.cos(angle1) * Math.sin(angle2) * distance;
+            starPositions[i + 1] = planet.position.y + Math.sin(angle1) * Math.sin(angle2) * distance;
+            starPositions[i + 2] = planet.position.z + Math.cos(angle2) * distance;
+
+            const starColor = new THREE.Color(Math.random() * 0.2 + 0.8, Math.random() * 0.2 + 0.8, Math.random() * 0.2 + 0.8);
+            starColors[i] = starColor.r;
+            starColors[i + 1] = starColor.g;
+            starColors[i + 2] = starColor.b;
+          }
+
+          starGeometry.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+          starGeometry.setAttribute("color", new THREE.BufferAttribute(starColors, 3));
+
+          const planetStars = new THREE.Points(
+            starGeometry,
+            new THREE.PointsMaterial({
+              size: 0.15,
+              sizeAttenuation: true,
+              vertexColors: true,
+              transparent: true,
+              opacity: 0.6,
+              depthWrite: false
+            })
+          );
+          scene.add(planetStars);
+          planet.userData.stars = planetStars;
+          planet.userData.starRotationSpeed = (Math.random() - 0.5) * 0.0005;
+        });
+      }
+
+      function loadMoonTextures() {
+        return new Promise((resolve, reject) => {
+          const loader = new THREE.TextureLoader();
+          const textureList = [];
+          const timeout = setTimeout(() => reject(new Error("月球纹理加载超时")), 10000);
+          let loadedCount = 0;
+
+          moonTextures.forEach((tex, index) => {
+            loader.load(
+              tex.map,
+              (texture) => {
+                texture.needsUpdate = true;
+                textureList[index] = { texture, name: tex.name };
+                loadedCount++;
+                if (loadedCount === moonTextures.length) {
+                  clearTimeout(timeout);
+                  resolve(textureList);
+                }
+              },
+              null,
+              () => {
+                textureList[index] = { texture: null, name: "月球" };
+                loadedCount++;
+                if (loadedCount === moonTextures.length) {
+                  clearTimeout(timeout);
+                  resolve(textureList);
+                }
+              }
+            );
+          });
+        });
+      }
+
+      function createAllPlanets(moonTexturesLoaded) {
+        let planetId = 0;
+        const fallbackMoonData =
+          moonTexturesLoaded.find((entry) => entry?.texture) ||
+          moonTexturesLoaded[0] ||
+          { texture: null, name: "月球" };
+
+        function addMoonPlanet(layout, isBackground = false) {
+          const moonData = moonTexturesLoaded[layout.textureIndex ?? 0]?.texture
+            ? moonTexturesLoaded[layout.textureIndex ?? 0]
+            : fallbackMoonData;
+          const dreamColor = new THREE.Color(dreamPalette[(planetId + 1) % dreamPalette.length]);
+          const grayTone = 0x8d + (planetId % 7) * 0x05;
+          const grayscaleColor = new THREE.Color(grayTone / 255, grayTone / 255, (grayTone + 6) / 255);
+          const emissiveIntensity = isBackground ? 0.24 + (planetId % 3) * 0.03 : 0.36 + (planetId % 4) * 0.03;
+          const material = new THREE.MeshStandardMaterial({
+            map: moonData.texture || null,
+            color: grayscaleColor.clone(),
+            roughness: 0.62,
+            metalness: 0.16,
+            emissive: new THREE.Color(0x1f1f28),
+            emissiveIntensity
+          });
+
+          const planet = new THREE.Mesh(new THREE.SphereGeometry(layout.size, 48, 48), material);
+          planet.position.set(layout.x, layout.y, layout.z);
+          planet.userData = {
+            id: planetId++,
+            size: layout.size,
+            name: moonData.name,
+            anchorRole: layout.anchorRole || null,
+            orbitColor: 0xf1f1f7,
+            baseEmissiveIntensity: emissiveIntensity,
+            baseRoughness: material.roughness,
+            baseMetalness: material.metalness,
+            grayscaleColor,
+            awakenColor: dreamColor,
+            colorMaterial: material,
+            awakened: false,
+            profile: celebrityProfiles[planetId % celebrityProfiles.length]
+          };
+          planet.rotationSpeed = (Math.random() - 0.5) * 0.0012;
+          planet.rotation.y = Math.random() * Math.PI * 2;
+          attachAwakenTextureLayer(planet, dreamColor);
+          scene.add(planet);
+          createUnexploredTag(planet);
+          planets.push(planet);
+        }
+
+        function addAccentPlanet(layout) {
+          const colorConfig = colorfulPlanetsConfig[layout.colorIndex];
+          const accentTextureIndex = layout.textureIndex ?? (layout.colorIndex % moonTexturesLoaded.length);
+          const moonData = moonTexturesLoaded[accentTextureIndex]?.texture
+            ? moonTexturesLoaded[accentTextureIndex]
+            : fallbackMoonData;
+          const awakenColor = new THREE.Color(colorConfig.color);
+          const accentGrayTone = 0x88 + (planetId % 8) * 0x06;
+          const grayscaleColor = new THREE.Color(accentGrayTone / 255, accentGrayTone / 255, (accentGrayTone + 8) / 255);
+          const emissiveIntensity = 0.36 + (planetId % 5) * 0.025;
+          const material = new THREE.MeshStandardMaterial({
+            map: moonData.texture || null,
+            color: grayscaleColor.clone(),
+            roughness: 0.66,
+            metalness: 0.1,
+            emissive: new THREE.Color(0x22222b),
+            emissiveIntensity
+          });
+
+          const planet = new THREE.Mesh(new THREE.SphereGeometry(layout.size, 40, 40), material);
+          planet.position.set(layout.x, layout.y, layout.z);
+          planet.userData = {
+            id: planetId++,
+            size: layout.size,
+            name: moonData.name,
+            anchorRole: layout.anchorRole || null,
+            orbitColor: 0xf1f1f7,
+            baseEmissiveIntensity: emissiveIntensity,
+            baseRoughness: material.roughness,
+            baseMetalness: material.metalness,
+            grayscaleColor,
+            awakenColor,
+            colorMaterial: material,
+            awakened: false,
+            profile: celebrityProfiles[planetId % celebrityProfiles.length]
+          };
+          planet.rotationSpeed = (Math.random() - 0.5) * 0.0014;
+          planet.rotation.y = Math.random() * Math.PI * 2;
+          attachAwakenTextureLayer(planet, awakenColor);
+          scene.add(planet);
+          createUnexploredTag(planet);
+          planets.push(planet);
+        }
+
+        featuredMoonLayouts.forEach((layout) => addMoonPlanet(layout, false));
+        supplementalMoonLayouts.forEach((layout) => addMoonPlanet(layout, false));
+        depthMoonLayouts.forEach((layout) => addMoonPlanet(layout, true));
+        accentPlanetLayouts.forEach((layout) => addAccentPlanet(layout));
+        supplementalAccentLayouts.forEach((layout) => addAccentPlanet(layout));
+
+        const renderScene = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(renderer.domElement.width, renderer.domElement.height), 1.2, 0.5, 0.85);
+        composer = new EffectComposer(renderer);
+        composer.addPass(renderScene);
+        composer.addPass(bloomPass);
+      }
+
+      function positionScreenAnchors() {
+        return;
+      }
+
+      function createUnexploredTag(planet) {
+        if (!overlayContainer) return;
+        const tag = document.createElement("div");
+        tag.className = "planet-tag hidden";
+        tag.innerHTML = `
+          <span class="icon-wrap">
+            <span class="icon">?</span>
+            <img class="avatar" alt="" />
+          </span>
+          <span class="text">未探测</span>
+        `;
+        overlayContainer.appendChild(tag);
+        planet.userData.tagElement = tag;
+        planet.userData.tagText = tag.querySelector(".text");
+        planet.userData.tagAvatar = tag.querySelector(".avatar");
+      }
+
+      function applyAwakenedTag(planet) {
+        const tag = planet.userData.tagElement;
+        if (!tag) return;
+        const profile = planet.userData.profile || celebrityProfiles[planet.userData.id % celebrityProfiles.length];
+        if (planet.userData.tagText) planet.userData.tagText.textContent = profile.name;
+        if (planet.userData.tagAvatar) planet.userData.tagAvatar.src = profile.avatar;
+        tag.classList.add("awakened");
+        planet.userData.awakenTagApplied = true;
+      }
+
+      function updatePlanetTags() {
+        if (!overlayContainer) return;
+        const width = overlayContainer.clientWidth;
+        const height = overlayContainer.clientHeight;
+        const visiblePlanets = [];
+
+        planets.forEach((planet) => {
+          const tag = planet.userData.tagElement;
+          if (!tag) return;
+
+          projectedCenter.copy(planet.position).project(camera);
+          projectedEdge.copy(planet.position).add(new THREE.Vector3(0, planet.userData.size, 0)).project(camera);
+
+          const inFront = projectedCenter.z > -1 && projectedCenter.z < 1;
+          const onScreen = projectedCenter.x > -1.14 && projectedCenter.x < 1.14 && projectedCenter.y > -1.18 && projectedCenter.y < 1.18;
+          if (!inFront || !onScreen) {
+            tag.classList.add("hidden");
+            return;
+          }
+
+          const centerLeft = ((projectedCenter.x + 1) * 0.5) * width;
+          const centerTop = ((-projectedCenter.y + 1) * 0.5) * height;
+          const edgeTop = ((-projectedEdge.y + 1) * 0.5) * height;
+          const projectedRadius = Math.max(14, Math.abs(edgeTop - centerTop));
+          visiblePlanets.push({
+            planet,
+            tag,
+            centerLeft,
+            centerTop,
+            projectedRadius,
+            cameraDistance: camera.position.distanceTo(planet.position)
+          });
+        });
+
+        visiblePlanets.forEach(({ planet, tag, centerLeft, centerTop, projectedRadius, cameraDistance }) => {
+          const left = centerLeft;
+          const top = centerTop + projectedRadius * 1.34;
+          const projectedZ = projectedCenter.copy(planet.position).project(camera).z;
+          const depthScale = THREE.MathUtils.clamp(1.02 - projectedZ * 0.26, 0.58, 1.08);
+          const sizeScale = THREE.MathUtils.clamp(0.52 + planet.userData.size / 64, 0.62, 1.02);
+          const scale = depthScale * sizeScale;
+          const baseWidth = tag.offsetWidth || (tag.classList.contains("awakened") ? 132 : 96);
+          const baseHeight = tag.offsetHeight || 42;
+          const halfW = (baseWidth * scale) / 2;
+          const halfH = (baseHeight * scale) / 2;
+
+          const occluded = visiblePlanets.some((other) => {
+            if (other.planet === planet) return false;
+            if (other.cameraDistance >= cameraDistance - 4) return false;
+            const closestX = Math.max(left - halfW, Math.min(other.centerLeft, left + halfW));
+            const closestY = Math.max(top - halfH, Math.min(other.centerTop, top + halfH));
+            const dx = other.centerLeft - closestX;
+            const dy = other.centerTop - closestY;
+            const padding = Math.max(6, other.projectedRadius * 0.08);
+            return dx * dx + dy * dy < Math.pow(other.projectedRadius - padding, 2);
+          });
+
+          if (occluded) {
+            tag.classList.add("hidden");
+            return;
+          }
+
+          tag.style.left = `${left}px`;
+          tag.style.top = `${top}px`;
+          tag.style.transform = `translate(-50%, -50%) scale(${scale})`;
+          tag.classList.remove("hidden");
+        });
+      }
+
+      function createStarField() {
+        const farStarsGeometry = new THREE.BufferGeometry();
+        const farStarsCount = 8200;
+        const farPositions = new Float32Array(farStarsCount * 3);
+        for (let i = 0; i < farStarsCount * 3; i += 3) {
+          farPositions[i] = (Math.random() - 0.5) * 30000;
+          farPositions[i + 1] = (Math.random() - 0.5) * 30000;
+          farPositions[i + 2] = (Math.random() - 0.5) * 30000;
+        }
+        farStarsGeometry.setAttribute("position", new THREE.BufferAttribute(farPositions, 3));
+        scene.add(new THREE.Points(farStarsGeometry, new THREE.PointsMaterial({
+          color: 0xffffff,
+          size: 0.54,
+          sizeAttenuation: true,
+          transparent: true,
+          opacity: 1,
+          depthWrite: false
+        })));
+
+        const nearStarsGeometry = new THREE.BufferGeometry();
+        const nearStarsCount = 3200;
+        const nearPositions = new Float32Array(nearStarsCount * 3);
+        const nearColors = new Float32Array(nearStarsCount * 3);
+        for (let i = 0; i < nearStarsCount * 3; i += 3) {
+          nearPositions[i] = (Math.random() - 0.5) * 10000;
+          nearPositions[i + 1] = (Math.random() - 0.5) * 10000;
+          nearPositions[i + 2] = (Math.random() - 0.5) * 10000;
+          const starColor = new THREE.Color(Math.random() * 0.1 + 0.7, Math.random() * 0.1 + 0.65, 0.8);
+          nearColors[i] = starColor.r;
+          nearColors[i + 1] = starColor.g;
+          nearColors[i + 2] = starColor.b;
+        }
+        nearStarsGeometry.setAttribute("position", new THREE.BufferAttribute(nearPositions, 3));
+        nearStarsGeometry.setAttribute("color", new THREE.BufferAttribute(nearColors, 3));
+        scene.add(new THREE.Points(nearStarsGeometry, new THREE.PointsMaterial({
+          size: 2.2,
+          sizeAttenuation: true,
+          vertexColors: true,
+          transparent: true,
+          opacity: 1,
+          depthWrite: false
+        })));
+
+        const accentStarsGeometry = new THREE.BufferGeometry();
+        const accentStarsCount = 66;
+        const accentPositions = new Float32Array(accentStarsCount * 3);
+        const accentColors = new Float32Array(accentStarsCount * 3);
+        for (let i = 0; i < accentStarsCount * 3; i += 3) {
+          accentPositions[i] = (Math.random() - 0.5) * 7600;
+          accentPositions[i + 1] = Math.random() * 5400 - 200;
+          accentPositions[i + 2] = (Math.random() - 0.5) * 7600;
+          const tint = Math.random();
+          const starColor = tint > 0.72
+            ? new THREE.Color(0xdff8ff)
+            : tint > 0.38
+              ? new THREE.Color(0xfefcff)
+              : new THREE.Color(0xfff2d9);
+          accentColors[i] = starColor.r;
+          accentColors[i + 1] = starColor.g;
+          accentColors[i + 2] = starColor.b;
+        }
+        accentStarsGeometry.setAttribute("position", new THREE.BufferAttribute(accentPositions, 3));
+        accentStarsGeometry.setAttribute("color", new THREE.BufferAttribute(accentColors, 3));
+        scene.add(new THREE.Points(accentStarsGeometry, new THREE.PointsMaterial({
+          size: 4.4,
+          sizeAttenuation: true,
+          vertexColors: true,
+          transparent: true,
+          opacity: 1,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })));
+
+        twinkleStars = [];
+        for (let i = 0; i < 8; i++) {
+          const tint = i % 3 === 0 ? 0xdffcff : i % 3 === 1 ? 0xfefcff : 0xfff3dc;
+          const material = new THREE.SpriteMaterial({
+            map: getParticleSpriteTexture(),
+            color: tint,
+            transparent: true,
+            opacity: 0.72 + Math.random() * 0.16,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          });
+          const star = new THREE.Sprite(material);
+          star.position.set(
+            (Math.random() - 0.5) * 5200,
+            500 + Math.random() * 3600,
+            -900 - Math.random() * 2600
+          );
+          const scale = 18 + Math.random() * 16;
+          star.scale.set(scale, scale, 1);
+          scene.add(star);
+          twinkleStars.push({
+            star,
+            baseScale: scale,
+            baseOpacity: material.opacity,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.0007 + Math.random() * 0.0012
+          });
+        }
+
+        createAuroraSheets();
+      }
+
+      function createAuroraSheets() {
+        auroraSheets = [];
+        const texture = getAuroraTexture();
+        const auroraConfigs = [
+          { position: [-420, 1710, -2780], scale: [24600, 4840, 1], opacity: 0.078, hue: 0x01c2c3, rotX: 1.458, rotY: -0.022, rotZ: -0.004 },
+          { position: [420, 1670, -3620], scale: [30800, 4680, 1], opacity: 0.066, hue: 0x12d7d3, rotX: 1.432, rotY: 0.018, rotZ: 0.003 },
+          { position: [120, 1940, -4560], scale: [38600, 5460, 1], opacity: 0.044, hue: 0x8af6f1, rotX: 1.418, rotY: -0.008, rotZ: 0.001 }
+        ];
+
+        auroraConfigs.forEach((config, index) => {
+          const sheetTexture = texture.clone();
+          sheetTexture.needsUpdate = true;
+          const material = new THREE.MeshBasicMaterial({
+            map: sheetTexture,
+            color: config.hue,
+            transparent: true,
+            opacity: config.opacity,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide
+          });
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), material);
+          mesh.position.set(...config.position);
+          mesh.scale.set(...config.scale);
+          mesh.rotation.x = config.rotX;
+          mesh.rotation.y = config.rotY;
+          mesh.rotation.z = config.rotZ;
+          scene.add(mesh);
+          auroraSheets.push({
+            mesh,
+            baseX: config.position[0],
+            baseY: config.position[1],
+            baseRotY: config.rotY,
+            baseRotZ: config.rotZ,
+            baseOpacity: config.opacity,
+            baseScaleX: config.scale[0],
+            baseScaleY: config.scale[1],
+            phase: Math.random() * Math.PI * 2,
+            sway: 0.000076 + index * 0.000022,
+            driftX: 128 + index * 52,
+            driftY: 34 + index * 18,
+            textureDrift: 0.000018 + index * 0.000006
+          });
+        });
+      }
+
+      function setupLights() {
+        scene.add(new THREE.AmbientLight(0x444444, 0.9));
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1.3);
+        directionalLight.position.set(100, 100, 100);
+        scene.add(directionalLight);
+        const pointLight = new THREE.PointLight(0x66aaff, 0.9, 800);
+        pointLight.position.set(0, 0, 0);
+        scene.add(pointLight);
+        const fillLight = new THREE.DirectionalLight(0xffffff, 0.5);
+        fillLight.position.set(-100, -50, -100);
+        scene.add(fillLight);
+      }
+
+      function setupEventListeners() {
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        function cancelFocusMotion() {
+          if (!isFocusing) return;
+          isFocusing = false;
+          targetPlanet = null;
+        }
+
+        function resetView() {
+          isFocusing = false;
+          targetPlanet = null;
+          cameraAngle = 0.06;
+          desiredCameraAngle = 0.06;
+          cameraTilt = TUNNEL_UP_TILT;
+          desiredCameraTilt = TUNNEL_UP_TILT;
+          velocity = 0;
+          autoBlend = 1;
+          controls.minDistance = 32;
+
+          planets.forEach((planet) => {
+            if (planet.material && planet.material.emissiveIntensity !== undefined) {
+              planet.material.emissiveIntensity = planet.userData.baseEmissiveIntensity;
+            }
+          });
+        }
+
+        function handlePlanetTap(clientX, clientY) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(mouse, camera);
+
+          const intersects = raycaster.intersectObjects(planets, false);
+          if (!intersects.length) return;
+
+          const nearestObject = intersects[0].object;
+          const prominentIntersection = intersects.find((intersection) => intersection.object.userData.size >= 60);
+          const selectedObject =
+            prominentIntersection &&
+            prominentIntersection.object.userData.size >= nearestObject.userData.size * 2
+              ? prominentIntersection.object
+              : nearestObject;
+          const shouldAwakenFocusedPlanet =
+            targetPlanet === selectedObject &&
+            !selectedObject.userData.awakened &&
+            !queuedAwakening &&
+            !activeAwakening &&
+            !activeBurst;
+
+          if (shouldAwakenFocusedPlanet) {
+            queueAwakeningForPlanet(selectedObject);
+            return;
+          }
+
+          planets.forEach((planet) => {
+            if (planet.material && planet.material.emissiveIntensity !== undefined) {
+              planet.material.emissiveIntensity = planet.userData.baseEmissiveIntensity;
+            }
+          });
+
+          selectedObject.material.emissiveIntensity = 1.5;
+
+          isFocusing = true;
+          targetPlanet = selectedObject;
+          const planetTheta = Math.atan2(selectedObject.position.z - TUNNEL_CENTER_Z, selectedObject.position.x);
+          const angleDiff = normalizeAngleDiff(planetTheta - cameraAngle);
+          const stopBefore = Math.min(TUNNEL_FOCUS_STOP_BEFORE, Math.abs(angleDiff) * 0.3);
+          focusStartAngle = cameraAngle;
+          focusTargetAngle = cameraAngle + angleDiff - Math.sign(angleDiff || 1) * stopBefore;
+          desiredCameraAngle = focusTargetAngle;
+          desiredCameraTilt = clamp(
+            selectedObject.position.y * 0.18 + TUNNEL_UP_TILT * 0.72,
+            TUNNEL_TILT_MIN,
+            TUNNEL_TILT_MAX
+          );
+          focusViewDirection = null;
+          controls.minDistance = selectedObject.userData.size >= 72
+            ? Math.max(36, selectedObject.userData.size * 0.68)
+            : Math.max(26, selectedObject.userData.size * 1.05);
+        }
+
+        window.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") resetView();
+        });
+
+        renderer.domElement.addEventListener("pointerdown", (event) => {
+          dragState.active = true;
+          dragState.moved = false;
+          dragState.startX = event.clientX;
+          dragState.startY = event.clientY;
+          dragState.startAngle = desiredCameraAngle;
+          dragState.startTilt = desiredCameraTilt;
+          dragState.lastX = event.clientX;
+          dragState.lastY = event.clientY;
+          dragState.lastTime = performance.now();
+          autoBlend = 0;
+          velocity = 0;
+          lastInteractionTime = performance.now();
+          try {
+            renderer.domElement.setPointerCapture(event.pointerId);
+          } catch {
+            /* noop */
+          }
+        });
+
+        renderer.domElement.addEventListener("pointermove", (event) => {
+          if (!dragState.active) return;
+          const totalDx = event.clientX - dragState.startX;
+          const totalDy = event.clientY - dragState.startY;
+          if (!dragState.moved) {
+            const crossedThreshold =
+              Math.abs(totalDx) > TUNNEL_DRAG_THRESHOLD || Math.abs(totalDy) > TUNNEL_DRAG_THRESHOLD;
+            if (!crossedThreshold) return;
+            dragState.moved = true;
+            cancelFocusMotion();
+            dragState.lastX = event.clientX;
+            dragState.lastY = event.clientY;
+            dragState.lastTime = performance.now();
+            return;
+          }
+
+          const now = performance.now();
+          const dt = now - dragState.lastTime;
+          const deltaX = event.clientX - dragState.lastX;
+          const deltaY = event.clientY - dragState.lastY;
+          desiredCameraAngle += deltaX * TUNNEL_DRAG_SENSITIVITY;
+          desiredCameraTilt = clamp(
+            desiredCameraTilt - deltaY * TUNNEL_VERTICAL_SENSITIVITY,
+            TUNNEL_TILT_MIN,
+            TUNNEL_TILT_MAX
+          );
+          if (dt > 0) {
+            velocity = ((deltaX * TUNNEL_DRAG_SENSITIVITY) / dt) * 16;
+            velocity = Math.max(-TUNNEL_INERTIA_MAX, Math.min(TUNNEL_INERTIA_MAX, velocity));
+          }
+          dragState.lastX = event.clientX;
+          dragState.lastY = event.clientY;
+          dragState.lastTime = now;
+        });
+
+        const endDrag = (event) => {
+          if (!dragState.active) return;
+          const wasTap = !dragState.moved;
+          dragState.active = false;
+          lastInteractionTime = performance.now();
+          try {
+            renderer.domElement.releasePointerCapture(event.pointerId);
+          } catch {
+            /* noop */
+          }
+          if (wasTap) {
+            handlePlanetTap(event.clientX, event.clientY);
+          }
+        };
+
+        renderer.domElement.addEventListener("pointerup", endDrag);
+        renderer.domElement.addEventListener("pointercancel", endDrag);
+      }
+
+      function focusPlanet(planet) {
+        planets.forEach((candidate) => {
+          if (candidate.material && candidate.material.emissiveIntensity !== undefined) {
+            candidate.material.emissiveIntensity = candidate.userData.baseEmissiveIntensity;
+          }
+        });
+        planet.material.emissiveIntensity = 1.5;
+        isFocusing = true;
+        targetPlanet = planet;
+        const planetTheta = Math.atan2(planet.position.z - TUNNEL_CENTER_Z, planet.position.x);
+        const angleDiff = normalizeAngleDiff(planetTheta - cameraAngle);
+        const stopBefore = Math.min(TUNNEL_FOCUS_STOP_BEFORE, Math.abs(angleDiff) * 0.3);
+        focusStartAngle = cameraAngle;
+        focusTargetAngle = cameraAngle + angleDiff - Math.sign(angleDiff || 1) * stopBefore;
+        desiredCameraAngle = focusTargetAngle;
+        desiredCameraTilt = clamp(
+          planet.position.y * 0.18 + TUNNEL_UP_TILT * 0.72,
+          TUNNEL_TILT_MIN,
+          TUNNEL_TILT_MAX
+        );
+        focusViewDirection = null;
+        controls.minDistance = planet.userData.size >= 72
+          ? Math.max(36, planet.userData.size * 0.68)
+          : Math.max(26, planet.userData.size * 1.05);
+      }
+
+      function queueAwakeningForPlanet(planet) {
+        focusPlanet(planet);
+        queuedAwakening = {
+          planet,
+          queuedAt: performance.now(),
+          holdMs: 420,
+          duration: 2100
+        };
+        if (awakenButton) {
+          awakenButton.classList.remove("awakening");
+          void awakenButton.offsetWidth;
+          awakenButton.classList.add("awakening");
+        }
+      }
+
+      function createGalaxyLayer(count, planet, color, config) {
+        const geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        const baseTheta = new Float32Array(count);
+        const baseRadius = new Float32Array(count);
+        const swirl = new Float32Array(count);
+        const vertical = new Float32Array(count);
+        const twinkle = new Float32Array(count);
+
+        for (let i = 0; i < count; i++) {
+          const stride = i * 3;
+          const armIndex = i % config.arms;
+          const armAngle = (armIndex / config.arms) * Math.PI * 2;
+          const theta = armAngle + (Math.random() - 0.5) * config.armSpread + Math.random() * config.turns;
+          const radius = planet.userData.size * (config.radiusMin + Math.pow(Math.random(), config.radiusPow) * config.radiusSpan);
+          const shade = 0.84 + Math.random() * 0.28;
+
+          positions[stride] = Math.cos(theta) * radius;
+          positions[stride + 1] = (Math.random() - 0.5) * planet.userData.size * config.verticalDrift;
+          positions[stride + 2] = Math.sin(theta) * radius * config.ellipse;
+          colors[stride] = Math.min(1, color.r * shade);
+          colors[stride + 1] = Math.min(1, color.g * shade);
+          colors[stride + 2] = Math.min(1, color.b * shade);
+          baseTheta[i] = theta;
+          baseRadius[i] = radius;
+          swirl[i] = config.swirlMin + Math.random() * config.swirlSpan;
+          vertical[i] = (Math.random() - 0.5) * config.verticalDrift;
+          twinkle[i] = Math.random() * Math.PI * 2;
+        }
+
+        geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        geometry.setAttribute("baseTheta", new THREE.BufferAttribute(baseTheta, 1));
+        geometry.setAttribute("baseRadius", new THREE.BufferAttribute(baseRadius, 1));
+        geometry.setAttribute("swirl", new THREE.BufferAttribute(swirl, 1));
+        geometry.setAttribute("vertical", new THREE.BufferAttribute(vertical, 1));
+        geometry.setAttribute("twinkle", new THREE.BufferAttribute(twinkle, 1));
+
+        return new THREE.Points(
+          geometry,
+          new THREE.PointsMaterial({
+            size: config.pointSize,
+            map: getParticleSpriteTexture(),
+            alphaMap: getParticleSpriteTexture(),
+            transparent: true,
+            opacity: config.opacity,
+            vertexColors: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            alphaTest: 0.0
+          })
+        );
+      }
+
+      function createAwakenRingSystem(planet, color) {
+        const ringGroup = new THREE.Group();
+        const ringLayers = [];
+        const innerRadius = planet.userData.size * 1.34;
+        const layerConfigs = [
+          { inner: innerRadius, outer: innerRadius + planet.userData.size * 0.022, opacity: 0.12, lightness: 0.34 },
+          { inner: innerRadius + planet.userData.size * 0.042, outer: innerRadius + planet.userData.size * 0.056, opacity: 0.032, lightness: 0.18 }
+        ];
+
+        layerConfigs.forEach((config, index) => {
+          const ringColor = new THREE.Color(0xfffbf2).lerp(adjustColorHsl(color, {
+            saturationScale: 0.44 - index * 0.05,
+            lightnessOffset: config.lightness
+          }), 0.36 + index * 0.08);
+          const material = new THREE.MeshBasicMaterial({
+            color: ringColor,
+            transparent: true,
+            opacity: 0,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          });
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(config.inner, config.outer, 128),
+            material
+          );
+          ring.rotation.x = Math.PI / 2;
+          ring.scale.set(1.04, 0.8, 1);
+          ring.renderOrder = 3 + index;
+          ringGroup.add(ring);
+          ringLayers.push({
+            mesh: ring,
+            baseOpacity: config.opacity,
+            baseScale: 1 + index * 0.016,
+            driftSpeed: 0.00055 + index * 0.00012
+          });
+        });
+
+        return { ringGroup, ringLayers };
+      }
+
+      function createAwakenBeltMist(planet, color) {
+        const mistGroup = new THREE.Group();
+        const mistLayers = [];
+        const mistColor = new THREE.Color(0xfffbf1).lerp(color.clone(), 0.14);
+        const layerConfigs = [
+          {
+            inner: planet.userData.size * 1.34,
+            outer: planet.userData.size * 1.66,
+            opacity: 0.056,
+            scaleX: 1.08,
+            scaleY: 0.78,
+            driftSpeed: 0.00018
+          },
+          {
+            inner: planet.userData.size * 1.4,
+            outer: planet.userData.size * 1.76,
+            opacity: 0.034,
+            scaleX: 1.12,
+            scaleY: 0.8,
+            driftSpeed: -0.00013
+          }
+        ];
+
+        layerConfigs.forEach((config, index) => {
+          const texture = getOrbitMistTexture().clone();
+          texture.offset.x = Math.random() * 0.4;
+          texture.repeat.set(1.5 + index * 0.16, 1);
+          texture.needsUpdate = true;
+
+          const mist = new THREE.Mesh(
+            new THREE.RingGeometry(config.inner, config.outer, 240, 1),
+            new THREE.MeshBasicMaterial({
+              color: mistColor,
+              map: texture,
+              alphaMap: texture,
+              transparent: true,
+              opacity: 0,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+              side: THREE.DoubleSide
+            })
+          );
+          mist.rotation.x = Math.PI / 2;
+          mist.scale.set(config.scaleX, config.scaleY, 1);
+          mist.renderOrder = 4 + index;
+          mistGroup.add(mist);
+
+          mistLayers.push({
+            mesh: mist,
+            texture,
+            baseOpacity: config.opacity,
+            baseScaleX: config.scaleX,
+            baseScaleY: config.scaleY,
+            driftSpeed: config.driftSpeed,
+            textureDrift: 0.00008 + index * 0.00003
+          });
+        });
+
+        return { mistGroup, mistLayers };
+      }
+
+      function createAwakenTrailSystem(planet, color) {
+        const trailGroup = new THREE.Group();
+        const trailLines = [];
+        const sparkles = [];
+        const trackConfigs = [
+          { radiusX: planet.userData.size * 1.52, radiusZ: planet.userData.size * 1.16, opacity: 0.54, width: 1.3 },
+          { radiusX: planet.userData.size * 1.44, radiusZ: planet.userData.size * 1.08, opacity: 0.24, width: 0.9 },
+          { radiusX: planet.userData.size * 1.6, radiusZ: planet.userData.size * 1.22, opacity: 0.12, width: 0.7 }
+        ];
+        const lineColor = new THREE.Color(0xfffbf2).lerp(color.clone(), 0.14);
+
+        trackConfigs.forEach((config, index) => {
+          const curve = new THREE.EllipseCurve(0, 0, config.radiusX, config.radiusZ, 0, Math.PI * 2, false, 0);
+          const pts2d = curve.getPoints(220);
+          const pts3d = pts2d.map((pt) => new THREE.Vector3(pt.x, 0, pt.y));
+          const geometry = new THREE.BufferGeometry().setFromPoints(pts3d);
+          const material = new THREE.LineBasicMaterial({
+            color: lineColor.clone().lerp(new THREE.Color(0xffffff), index === 0 ? 0.18 : 0),
+            transparent: true,
+            opacity: 0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          });
+          const line = new THREE.LineLoop(geometry, material);
+          line.scale.set(1, 0.82, 1);
+          line.renderOrder = 5 + index;
+          trailGroup.add(line);
+          trailLines.push({
+            line,
+            baseOpacity: config.opacity * (index === 0 ? 0.62 : 0.58),
+            radiusX: config.radiusX,
+            radiusZ: config.radiusZ,
+            driftSpeed: 0.0016 + index * 0.00028
+          });
+        });
+
+        for (let i = 0; i < 4; i++) {
+          const sparkle = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: getSparkleStarTexture(),
+            color: 0xfffdf5,
+            transparent: true,
+            opacity: 0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          }));
+          const scale = Math.max(planet.userData.size * 0.07, 3) * (i % 2 === 0 ? 1 : 0.72);
+          sparkle.scale.set(scale, scale, 1);
+          sparkle.userData = {
+            angle: (i / 4) * Math.PI * 2 + (i % 2) * 0.24,
+            radiusX: trackConfigs[i % trackConfigs.length].radiusX,
+            radiusZ: trackConfigs[i % trackConfigs.length].radiusZ,
+            baseScale: scale,
+            baseOpacity: i === 0 ? 0.72 : 0.46,
+            speed: 1.18 + i * 0.12
+          };
+          trailGroup.add(sparkle);
+          sparkles.push(sparkle);
+        }
+
+        return { trailGroup, trailLines, sparkles };
+      }
+
+      function createBurstFlare(color, size) {
+        const flareGroup = new THREE.Group();
+        const flareColor = new THREE.Color(0xfffbef).lerp(color.clone(), 0.18);
+        const lengths = [
+          { w: size * 1.9, h: size * 0.085, opacity: 0.68 },
+          { w: size * 0.085, h: size * 1.9, opacity: 0.68 },
+          { w: size * 1.16, h: size * 0.05, opacity: 0.34, rot: Math.PI / 4 },
+          { w: size * 1.16, h: size * 0.05, opacity: 0.34, rot: -Math.PI / 4 }
+        ];
+
+        lengths.forEach((config) => {
+          const flare = new THREE.Mesh(
+            new THREE.PlaneGeometry(config.w, config.h),
+            new THREE.MeshBasicMaterial({
+              color: flareColor,
+              transparent: true,
+              opacity: 0,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+              side: THREE.DoubleSide
+            })
+          );
+          flare.rotation.z = config.rot || 0;
+          flare.userData.baseOpacity = config.opacity;
+          flareGroup.add(flare);
+        });
+
+        const center = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: getSparkleStarTexture(),
+          color: 0xfffdf5,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        const centerScale = Math.max(size * 0.22, 10);
+        center.scale.set(centerScale, centerScale, 1);
+        flareGroup.add(center);
+
+        return { flareGroup, flarePlanes: flareGroup.children.slice(0, 4), flareStar: center };
+      }
+
+      function createPlanetMistShell(planet, color) {
+        const mist = new THREE.Mesh(
+          new THREE.SphereGeometry(planet.userData.size * 1.016, 48, 48),
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(0xfffbf1).lerp(color.clone(), 0.1),
+            transparent: true,
+            opacity: 0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide
+          })
+        );
+        mist.renderOrder = 4;
+        return mist;
+      }
+
+      function createAwakenBurst(planet) {
+        const color = planet.userData.awakenColor.clone();
+        const orbitRef = planet.userData.orbits?.find((orbit) => orbit.type === "LineLoop") || planet.userData.orbits?.[0];
+        const orbitTiltX = orbitRef?.rotation.x ?? THREE.MathUtils.degToRad(80);
+        const orbitTiltY = orbitRef?.rotation.y ?? 0;
+        const orbitTiltZ = orbitRef?.rotation.z ?? THREE.MathUtils.degToRad(-10);
+
+        // Kick the planet brightness immediately when the burst starts so it
+        // reads as one synchronized awakening event.
+        const prelightColor = planet.userData.grayscaleColor.clone().lerp(adjustColorHsl(color.clone(), {
+          saturationScale: 0.68,
+          lightnessOffset: 0.16
+        }), 0.52);
+        planet.material.color.copy(prelightColor);
+        planet.material.emissive.copy(new THREE.Color(0xfff5da).lerp(color, 0.32)).multiplyScalar(0.24);
+        planet.material.emissiveIntensity = planet.userData.baseEmissiveIntensity + 0.36;
+        if (planet.userData.awakenTexture && planet.material.map !== planet.userData.awakenTexture) {
+          planet.material.map = planet.userData.awakenTexture;
+          planet.material.color.lerp(new THREE.Color(0xfffbf1), 0.16);
+          planet.material.needsUpdate = true;
+        }
+
+        const burstGroup = new THREE.Group();
+        burstGroup.position.set(0, 0, 0);
+        burstGroup.rotation.x = orbitTiltX;
+        burstGroup.rotation.y = orbitTiltY;
+        burstGroup.rotation.z = orbitTiltZ;
+        const { ringGroup, ringLayers } = createAwakenRingSystem(planet, color);
+        const { mistGroup: beltMistGroup, mistLayers: beltMistLayers } = createAwakenBeltMist(planet, color);
+        const { trailGroup, trailLines, sparkles } = createAwakenTrailSystem(planet, color);
+        const { flareGroup, flarePlanes, flareStar } = createBurstFlare(color, planet.userData.size);
+        const mistShell = createPlanetMistShell(planet, color);
+
+        const coreGlow = new THREE.Mesh(
+          new THREE.SphereGeometry(Math.max(planet.userData.size * 0.26, 7), 20, 20),
+          new THREE.MeshBasicMaterial({
+            color: 0xfffbef,
+            transparent: true,
+            opacity: 0.08,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+
+        burstGroup.add(flareGroup);
+        burstGroup.add(mistShell);
+        burstGroup.add(ringGroup);
+        burstGroup.add(beltMistGroup);
+        burstGroup.add(trailGroup);
+        burstGroup.add(coreGlow);
+        planet.add(burstGroup);
+
+        activeBurst = {
+          group: burstGroup,
+          ringGroup,
+          ringLayers,
+          beltMistGroup,
+          beltMistLayers,
+          trailGroup,
+          trailLines,
+          sparkles,
+          mistShell,
+          flareGroup,
+          flarePlanes,
+          flareStar,
+          coreGlow,
+          planet,
+          start: performance.now(),
+          color,
+          tiltX: orbitTiltX,
+          tiltY: orbitTiltY,
+          tiltZ: orbitTiltZ
+        };
+      }
+
+      function triggerRandomAwakening() {
+        if (!planets.length) return;
+        const candidates = planets.filter((planet) => planet.userData.size >= 10 && !planet.userData.awakened);
+        if (!candidates.length) return;
+        const planet = candidates[Math.floor(Math.random() * candidates.length)];
+        queueAwakeningForPlanet(planet);
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const now = performance.now();
+
+        planets.forEach((planet) => {
+          if (planet && planet.rotationSpeed) {
+            planet.rotation.y += planet.rotationSpeed;
+            if (planet.userData.stars && planet.userData.starRotationSpeed) {
+              planet.userData.stars.rotation.y += planet.userData.starRotationSpeed;
+              planet.userData.stars.rotation.x += planet.userData.starRotationSpeed * 0.8;
+            }
+            if (planet.userData.orbits && planet.userData.orbitSpeed) {
+              planet.userData.orbits.forEach((orbit) => {
+                orbit.rotation.y += planet.userData.orbitSpeed;
+              });
+            }
+            if (planet.userData.awakenRing) {
+              planet.userData.awakenRing.rotation.y += (planet.userData.orbitSpeed || 0.0008) * 0.9;
+            }
+            if (planet.userData.awakenRingLayers) {
+              planet.userData.awakenRingLayers.forEach((layer, index) => {
+                layer.mesh.rotation.z += layer.driftSpeed * (index % 2 === 0 ? 1 : -1);
+              });
+            }
+            if (planet.userData.awakenTrailLines) {
+              planet.userData.awakenTrailLines.forEach((trail, index) => {
+                trail.line.rotation.z += trail.driftSpeed * (index % 2 === 0 ? 1 : -1) * 0.35;
+              });
+            }
+            if (planet.userData.awakenBeltMistLayers) {
+              planet.userData.awakenBeltMistLayers.forEach((layer, index) => {
+                layer.mesh.rotation.z += layer.driftSpeed * (index % 2 === 0 ? 1 : -1);
+                if (layer.texture) {
+                  layer.texture.offset.x += layer.textureDrift * (index % 2 === 0 ? 1 : -1);
+                }
+              });
+            }
+            if (planet.userData.awakenSparkles) {
+              planet.userData.awakenSparkles.forEach((sparkle, index) => {
+                const data = sparkle.userData;
+                data.angle += data.speed * 0.0024;
+                sparkle.position.set(
+                  Math.cos(data.angle) * data.radiusX,
+                  Math.sin(performance.now() * 0.0012 + index) * planet.userData.size * 0.008,
+                  Math.sin(data.angle) * data.radiusZ
+                );
+                const twinkle = 0.5 + 0.5 * Math.sin(performance.now() * 0.003 + index * 0.8);
+                const scale = data.baseScale * (0.9 + twinkle * 0.34);
+                sparkle.scale.set(scale, scale, 1);
+                sparkle.material.opacity = data.baseOpacity * (0.52 + twinkle * 0.38);
+              });
+            }
+          }
+        });
+
+        auroraSheets.forEach((sheet, index) => {
+          const sweep = 0.5 + 0.5 * Math.sin(now * sheet.sway + sheet.phase);
+          const veil = 0.5 + 0.5 * Math.sin(now * (sheet.sway * 0.56) + sheet.phase * 1.35);
+          const drift = Math.sin(now * (sheet.sway * 0.34) + sheet.phase * 0.82);
+          const plume = 0.5 + 0.5 * Math.sin(now * (sheet.sway * 0.44) + sheet.phase * 0.92);
+          const wave = Math.sin(now * (sheet.sway * 0.24) + sheet.phase);
+          const glide = Math.cos(now * (sheet.sway * 0.16) + sheet.phase * 0.5);
+          sheet.mesh.position.x = sheet.baseX + Math.sin(now * sheet.sway + sheet.phase) * sheet.driftX + glide * (18 + index * 9);
+          sheet.mesh.position.y = sheet.baseY + Math.cos(now * (sheet.sway * 0.46) + sheet.phase) * sheet.driftY + sweep * (18 + index * 7);
+          sheet.mesh.rotation.y = sheet.baseRotY + drift * (0.0034 + index * 0.001);
+          sheet.mesh.rotation.z = sheet.baseRotZ + Math.cos(now * (sheet.sway * 0.22) + sheet.phase) * (0.0022 + index * 0.0007);
+          sheet.mesh.scale.x = sheet.baseScaleX * (1 + sweep * 0.05 + veil * 0.03);
+          sheet.mesh.scale.y = sheet.baseScaleY * (1 + plume * 0.1 + wave * 0.05);
+          sheet.mesh.material.opacity = Math.max(0.018, sheet.baseOpacity + sweep * 0.026 + veil * 0.022);
+          if (sheet.mesh.material.map) {
+            sheet.mesh.material.map.offset.x = Math.sin(now * sheet.textureDrift + sheet.phase) * 0.048;
+            sheet.mesh.material.map.offset.y = Math.cos(now * (sheet.textureDrift * 0.48) + sheet.phase) * 0.024;
+          }
+        });
+
+        twinkleStars.forEach(({ star, baseScale, baseOpacity, phase, speed }, index) => {
+          const pulse = 0.5 + 0.5 * Math.sin(now * speed + phase);
+          const shimmer = 0.5 + 0.5 * Math.sin(now * (speed * 1.7) + phase * 1.3);
+          star.material.opacity = baseOpacity + pulse * 0.26 + shimmer * 0.12;
+          const scale = baseScale * (1 + pulse * 0.18 + shimmer * 0.06);
+          star.scale.set(scale, scale, 1);
+          star.position.y += Math.sin(now * speed * 0.22 + index) * 0.015;
+        });
+
+        if (!isFocusing && queuedAwakening && now - queuedAwakening.queuedAt >= queuedAwakening.holdMs) {
+          activeAwakening = {
+            planet: queuedAwakening.planet,
+            start: now,
+            duration: queuedAwakening.duration
+          };
+          queuedAwakening.planet.userData.awakenTagApplied = false;
+          createAwakenBurst(queuedAwakening.planet);
+          queuedAwakening = null;
+        }
+
+        if (activeAwakening) {
+          const { planet, start, duration } = activeAwakening;
+          const progress = Math.min(1, (now - start) / duration);
+          const lightLead = Math.min(1, 0.34 + progress * 1.4);
+          const eased = 1 - Math.pow(1 - lightLead, 1.9);
+          const dreamy = 0.58 + Math.sin(progress * Math.PI * 3.6) * 0.1;
+          const textureReveal = Math.max(0, (progress - 0.08) / 0.92);
+          const refinedAwakenColor = adjustColorHsl(planet.userData.awakenColor.clone(), {
+            saturationScale: 0.6,
+            lightnessOffset: 0.12
+          });
+          const haloWhite = new THREE.Color(0xfffbef);
+          const pearlyLift = haloWhite.clone().lerp(refinedAwakenColor.clone(), 0.18);
+          const tintColor = planet.userData.grayscaleColor.clone().lerp(pearlyLift, textureReveal * 0.7);
+          const finalColor = pearlyLift.clone().lerp(refinedAwakenColor, 0.1);
+          const settledHighlightColor = haloWhite.clone().lerp(refinedAwakenColor, 0.14);
+          planet.material.color.copy(tintColor).lerp(finalColor, eased * 0.5);
+          planet.material.emissive.copy(haloWhite.clone().lerp(refinedAwakenColor, 0.3)).multiplyScalar(0.1 + eased * 0.08);
+          planet.material.emissiveIntensity = planet.userData.baseEmissiveIntensity + eased * 0.28 + dreamy * 0.04;
+          planet.material.roughness = THREE.MathUtils.lerp(
+            planet.userData.baseRoughness ?? 0.62,
+            0.88,
+            textureReveal
+          );
+          planet.material.metalness = THREE.MathUtils.lerp(
+            planet.userData.baseMetalness ?? 0.12,
+            0.01,
+            textureReveal
+          );
+          if (planet.userData.awakenTexture) {
+            planet.userData.awakenTexture.offset.x = progress * 0.012;
+          }
+          planet.scale.setScalar(1 + Math.sin(progress * Math.PI) * 0.06);
+          if (!planet.userData.awakenTagApplied && progress >= 0.36) {
+            applyAwakenedTag(planet);
+          }
+          if (progress >= 1) {
+            planet.scale.setScalar(1);
+            planet.material.color.copy(settledHighlightColor);
+            planet.material.emissive.copy(haloWhite.clone().lerp(refinedAwakenColor, 0.34)).multiplyScalar(0.1);
+            planet.material.emissiveIntensity = planet.userData.baseEmissiveIntensity + 0.16;
+            planet.material.roughness = 0.88;
+            planet.material.metalness = 0.01;
+            if (planet.userData.awakenTexture) {
+              planet.userData.awakenTexture.offset.x = 0.012;
+            }
+            planet.userData.awakened = true;
+            activeAwakening = null;
+            if (awakenButton) awakenButton.classList.remove("awakening");
+          }
+        }
+
+        if (activeBurst) {
+          const progress = Math.min(1, (now - activeBurst.start) / 2100);
+          const easedExpand = 1 - Math.pow(1 - progress, 2.2);
+          const settleProgress = Math.max(0, (progress - 0.54) / 0.46);
+          const parentScale = activeBurst.planet.scale.x || 1;
+
+          // Keep the burst centered on the planet while the planet itself pulses.
+          activeBurst.group.scale.setScalar(1 / parentScale);
+
+          activeBurst.trailLines.forEach((trail, index) => {
+            const reveal = Math.max(0, (progress - index * 0.06) / (0.42 + index * 0.04));
+            const settle = 1 - settleProgress * (0.04 + index * 0.015);
+            const flare = 1 + Math.sin(progress * Math.PI * (1.2 + index * 0.1)) * 0.02;
+            trail.line.scale.set(
+              (0.76 + Math.min(1, reveal) * 0.32) * flare,
+              0.72 * settle,
+              (0.76 + Math.min(1, reveal) * 0.32) * flare
+            );
+            trail.line.material.opacity = trail.baseOpacity * Math.min(1, reveal) * (0.28 + Math.min(1, reveal) * 0.4);
+            trail.line.rotation.z += trail.driftSpeed * 14 * (index % 2 === 0 ? 1 : -1);
+          });
+
+          activeBurst.ringLayers.forEach((layer, layerIndex) => {
+            const reveal = Math.min(1, easedExpand * (1.08 + layerIndex * 0.08));
+            const settle = 1 - settleProgress * (0.06 + layerIndex * 0.02);
+            const pulse = 1 + Math.sin(progress * Math.PI * (1.45 + layerIndex * 0.18)) * 0.035;
+            layer.mesh.scale.setScalar(layer.baseScale * (0.42 + reveal * 0.58) * settle * pulse);
+            layer.mesh.material.opacity = layer.baseOpacity * Math.max(0, (progress - 0.18) / 0.64) * (0.22 + reveal * 0.52);
+          });
+
+          activeBurst.beltMistLayers.forEach((layer, index) => {
+            const reveal = Math.max(0, (progress - 0.14) / 0.46);
+            const breathe = 1 + Math.sin(progress * Math.PI * (1.1 + index * 0.14)) * 0.03;
+            layer.mesh.scale.set(
+              layer.baseScaleX * (0.96 + reveal * 0.12),
+              layer.baseScaleY * breathe,
+              1
+            );
+            layer.mesh.material.opacity = layer.baseOpacity * Math.min(1, reveal) * (1 - settleProgress * 0.16);
+            layer.mesh.rotation.z += layer.driftSpeed * 18 * (index % 2 === 0 ? 1 : -1);
+            if (layer.texture) {
+              layer.texture.offset.x += layer.textureDrift * 24 * (index % 2 === 0 ? 1 : -1);
+            }
+          });
+
+          const flareReveal = Math.min(1, progress / 0.22);
+          const flareFade = Math.max(0, 1 - Math.max(0, progress - 0.18) / 0.34);
+          activeBurst.flarePlanes.forEach((plane, index) => {
+            plane.material.opacity = plane.userData.baseOpacity * flareReveal * flareFade;
+            const flareScale = 0.64 + flareReveal * (1.15 + index * 0.06);
+            plane.scale.set(flareScale, 0.92 + flareReveal * 0.18, 1);
+          });
+          activeBurst.flareStar.material.opacity = 0.88 * flareReveal * flareFade;
+          const flareStarScale = Math.max(activeBurst.planet.userData.size * 0.18, 8) * (0.5 + flareReveal * 0.8);
+          activeBurst.flareStar.scale.set(flareStarScale, flareStarScale, 1);
+
+          activeBurst.sparkles.forEach((sparkle, index) => {
+            const data = sparkle.userData;
+            const angle = data.angle + progress * data.speed * 1.5;
+            sparkle.position.set(
+              Math.cos(angle) * data.radiusX,
+              Math.sin(progress * Math.PI * 1.1 + index) * activeBurst.planet.userData.size * 0.012,
+              Math.sin(angle) * data.radiusZ
+            );
+            const twinkle = 0.5 + 0.5 * Math.sin(progress * Math.PI * (2.4 + index * 0.3) + index);
+            sparkle.material.opacity = data.baseOpacity * Math.max(0, (progress - 0.12) / 0.52) * (0.42 + twinkle * 0.48);
+            const scale = data.baseScale * (0.82 + twinkle * 0.42);
+            sparkle.scale.set(scale, scale, 1);
+          });
+
+          activeBurst.coreGlow.material.opacity = 0.04 + Math.sin(progress * Math.PI) * 0.03 - settleProgress * 0.03;
+          activeBurst.coreGlow.scale.setScalar(1 + easedExpand * 0.46);
+          activeBurst.mistShell.material.opacity = 0.03 + Math.max(0, (progress - 0.16) / 0.44) * 0.05 - settleProgress * 0.018;
+          activeBurst.group.rotation.x = activeBurst.tiltX;
+          activeBurst.group.rotation.z = activeBurst.tiltZ;
+          activeBurst.group.rotation.y += (activeBurst.planet.userData.orbitSpeed || 0) * 0.9;
+
+          if (activeBurst.planet.userData.orbits) {
+            activeBurst.planet.userData.orbits.forEach((orbit) => {
+              if (orbit.material && orbit.material.transparent) {
+                orbit.material.opacity = Math.max(0, (orbit.material.opacity ?? 0.3) * (1 - progress * 1.45));
+              }
+            });
+          }
+
+          if (progress >= 1) {
+            activeBurst.group.rotation.x = activeBurst.tiltX;
+            activeBurst.group.rotation.z = activeBurst.tiltZ;
+            activeBurst.group.scale.setScalar(1);
+            activeBurst.trailLines.forEach((trail) => {
+              trail.line.scale.set(1, 0.72, 1);
+              trail.line.material.opacity = trail.baseOpacity;
+            });
+            activeBurst.ringLayers.forEach((layer) => {
+              layer.mesh.scale.setScalar(layer.baseScale);
+              layer.mesh.material.opacity = layer.baseOpacity;
+            });
+            activeBurst.beltMistLayers.forEach((layer, index) => {
+              layer.mesh.scale.set(layer.baseScaleX, layer.baseScaleY, 1);
+              layer.mesh.material.opacity = layer.baseOpacity;
+            });
+            activeBurst.sparkles.forEach((sparkle) => {
+              sparkle.material.opacity = sparkle.userData.baseOpacity;
+            });
+            activeBurst.mistShell.material.opacity = 0.046;
+            activeBurst.flarePlanes.forEach((plane) => {
+              plane.material.opacity = 0;
+              plane.visible = false;
+            });
+            activeBurst.flareStar.material.opacity = 0;
+            activeBurst.flareStar.visible = false;
+            activeBurst.coreGlow.material.opacity = 0.008;
+            activeBurst.planet.userData.awakenRing = activeBurst.group;
+            activeBurst.planet.userData.awakenRingLayers = activeBurst.ringLayers;
+            activeBurst.planet.userData.awakenBeltMistLayers = activeBurst.beltMistLayers;
+            activeBurst.planet.userData.awakenTrailLines = activeBurst.trailLines;
+            activeBurst.planet.userData.awakenSparkles = activeBurst.sparkles;
+            if (activeBurst.planet.userData.orbits) {
+              activeBurst.planet.userData.orbits.forEach((orbit) => {
+                orbit.visible = false;
+              });
+            }
+            activeBurst = null;
+          }
+        }
+
+        if (isFocusing && targetPlanet) {
+          if (Math.abs(focusTargetAngle - cameraAngle) > 0.0008) {
+            cameraAngle += (focusTargetAngle - cameraAngle) * 0.052;
+          } else {
+            cameraAngle = focusTargetAngle;
+            isFocusing = false;
+          }
+          cameraTilt += (desiredCameraTilt - cameraTilt) * 0.08;
+          desiredCameraAngle = cameraAngle;
+          velocity = 0;
+          autoBlend = 0;
+        } else if (dragState.active) {
+          cameraAngle += (desiredCameraAngle - cameraAngle) * 0.14;
+          cameraTilt += (desiredCameraTilt - cameraTilt) * 0.16;
+        } else if (!dragState.active) {
+          if (Math.abs(velocity) > TUNNEL_INERTIA_STOP) {
+            cameraAngle += velocity;
+            velocity *= TUNNEL_INERTIA_DECAY;
+          } else {
+            velocity = 0;
+          }
+
+          if (now - lastInteractionTime > TUNNEL_AUTO_RESUME_DELAY) {
+            autoBlend = Math.min(1, autoBlend + 0.012 * TUNNEL_AUTO_BLEND_RATE);
+          }
+          if (autoBlend > 0) {
+            cameraAngle += TUNNEL_AUTO_CRUISE_SPEED * autoBlend * 0.016;
+          }
+          cameraTilt += (desiredCameraTilt - cameraTilt) * 0.09;
+          desiredCameraAngle = cameraAngle;
+        }
+
+        cameraAngle %= Math.PI * 2;
+        updateTunnelCamera();
+        updatePlanetTags();
+        if (composer) composer.render();
+        else renderer.render(scene, camera);
+      }
+
+      init();
+    </script>
+  </body>
+</html>
